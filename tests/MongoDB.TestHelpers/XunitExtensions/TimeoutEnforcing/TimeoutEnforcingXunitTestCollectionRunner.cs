@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
@@ -23,9 +24,10 @@ using Xunit.Sdk;
 namespace MongoDB.TestHelpers.XunitExtensions.TimeoutEnforcing
 {
     [DebuggerStepThrough]
-    internal sealed class TimeoutEnforcingXunitTestCollectionRunner : XunitTestCollectionRunner
+    internal sealed partial class TimeoutEnforcingXunitTestCollectionRunner : XunitTestCollectionRunner
     {
         public TimeoutEnforcingXunitTestCollectionRunner(
+            IReadOnlyDictionary<Type, object> assemblyFixtureMappings,
             ITestCollection testCollection,
             IEnumerable<IXunitTestCase> testCases,
             IMessageSink diagnosticMessageSink,
@@ -35,9 +37,10 @@ namespace MongoDB.TestHelpers.XunitExtensions.TimeoutEnforcing
             CancellationTokenSource cancellationTokenSource)
                 : base(testCollection, testCases, diagnosticMessageSink, messageBus, testCaseOrderer, aggregator, cancellationTokenSource)
         {
+            _assemblyFixtureMappings = assemblyFixtureMappings;
         }
 
         protected override Task<RunSummary> RunTestClassAsync(ITestClass testClass, IReflectionTypeInfo @class, IEnumerable<IXunitTestCase> testCases) =>
-            new TimeoutEnforcingXunitTestClassRunner(testClass, @class, testCases, DiagnosticMessageSink, MessageBus, TestCaseOrderer, new ExceptionAggregator(Aggregator), CancellationTokenSource, CollectionFixtureMappings).RunAsync();
+            new TimeoutEnforcingXunitTestClassRunner(testClass, @class, testCases, DiagnosticMessageSink, MessageBus, TestCaseOrderer, new ExceptionAggregator(Aggregator), CancellationTokenSource, GetCombinedFixtureMappings()).RunAsync();
     }
 }
