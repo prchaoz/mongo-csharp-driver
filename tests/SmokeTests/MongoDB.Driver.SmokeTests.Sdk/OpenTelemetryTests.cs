@@ -26,12 +26,19 @@ namespace MongoDB.Driver.SmokeTests.Sdk
     [Trait("Category", "Integration")]
     public sealed class OpenTelemetryTests
     {
+        private readonly MongoServerFixture _fixture;
+
+        public OpenTelemetryTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void MongoClient_should_create_activities_when_tracing_enabled()
         {
             using (var activityListener = CreateActivityListener(out var capturedActivities))
             {
-                var settings = MongoClientSettings.FromConnectionString(InfrastructureUtilities.MongoUri);
+                var settings = MongoClientSettings.FromConnectionString(_fixture.ConnectionString);
                 var mongoClient = new MongoClient(settings);
 
                 try
@@ -63,7 +70,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
         {
             using (CreateActivityListener(out var capturedActivities))
             {
-                var settings = MongoClientSettings.FromConnectionString(InfrastructureUtilities.MongoUri);
+                var settings = MongoClientSettings.FromConnectionString(_fixture.ConnectionString);
                 settings.TracingOptions = new TracingOptions { Disabled = true };
                 var mongoClient = new MongoClient(settings);
 

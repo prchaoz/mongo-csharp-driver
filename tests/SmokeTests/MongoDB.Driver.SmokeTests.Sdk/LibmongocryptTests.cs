@@ -31,11 +31,13 @@ namespace MongoDB.Driver.SmokeTests.Sdk
     {
         private const string LocalMasterKey = "Mng0NCt4ZHVUYUJCa1kxNkVyNUR1QURhZ2h2UzR2d2RrZzh0cFBwM3R6NmdWMDFBMUN3YkQ5aXRRMkhGRGdQV09wOGVNYUMxT2k3NjZKelhaQmRCZGJkTXVyZG9uSjFk";
 
+        private readonly MongoServerFixture _fixture;
         private readonly ITestOutputHelper _output;
 
-        public LibmongocryptTests(ITestOutputHelper output)
+        public LibmongocryptTests(MongoServerFixture fixture, ITestOutputHelper output)
         {
             MongoClientSettings.Extensions.AddAutoEncryption();
+            _fixture = fixture;
             _output = output;
         }
 
@@ -55,7 +57,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
                     kmsProviders.Add("local", localKey);
 
                     var keyVaultNamespace = CollectionNamespace.FromFullName("encryption.__keyVault");
-                    var keyVaultMongoClient = new MongoClient(InfrastructureUtilities.MongoUri);
+                    var keyVaultMongoClient = new MongoClient(_fixture.ConnectionString);
                     var clientEncryptionSettings = new ClientEncryptionOptions(
                         keyVaultMongoClient,
                         keyVaultNamespace,
@@ -91,7 +93,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
                             kmsProviders,
                             schemaMap: new Dictionary<string, BsonDocument>() { { collectionNamespace.ToString(), BsonDocument.Parse(schemaMap) } });
 
-                        var clientSettings = MongoClientSettings.FromConnectionString(InfrastructureUtilities.MongoUri);
+                        var clientSettings = MongoClientSettings.FromConnectionString(_fixture.ConnectionString);
                         clientSettings.AutoEncryptionOptions = autoEncryptionSettings;
                         clientSettings.LoggingSettings = new LoggingSettings(loggerFactory);
 

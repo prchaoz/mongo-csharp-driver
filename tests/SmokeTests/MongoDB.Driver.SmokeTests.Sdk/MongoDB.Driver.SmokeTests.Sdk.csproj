@@ -9,6 +9,8 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <AnalysisMode>None</AnalysisMode>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- xUnit1041: the analyzer does not know about the AssemblyFixture source provided by the TimeoutEnforcing framework. -->
+    <NoWarn>$(NoWarn);xUnit1041</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,12 +26,20 @@
     <PackageReference Include="xunit" Version="2.4.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.4.3" />
     <PackageReference Include="JunitXml.TestLogger" Version="2.1.81" />
+    <!-- Testcontainers.MongoDb 4.0.0 is the latest version whose netstandard2.0 asset only raises Microsoft.Extensions.Logging.Abstractions to 6.0.4 on net472/net6.0. -->
+    <PackageReference Include="Testcontainers.MongoDb" Version="4.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Provides the TimeoutEnforcing xunit framework and AssemblyFixture support; it has no dependency on the driver. -->
+    <ProjectReference Include="..\..\MongoDB.TestHelpers\MongoDB.TestHelpers.csproj" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net472'">
     <LangVersion>7.3</LangVersion>
   </PropertyGroup>
 
+  <!-- Minimum supported Microsoft.Extensions.* versions per TFM. Testcontainers transitively raises Microsoft.Extensions.Logging.Abstractions to 6.0.4 on net472 and net6.0. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="2.2.0" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="2.2.0" />

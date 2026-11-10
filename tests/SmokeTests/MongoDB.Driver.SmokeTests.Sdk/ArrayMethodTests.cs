@@ -27,6 +27,13 @@ namespace MongoDB.Driver.SmokeTests.Sdk
     [Trait("Category", "Integration")]
     public class ArrayMethodTests
     {
+        private readonly MongoServerFixture _fixture;
+
+        public ArrayMethodTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void ArrayContains_should_work() =>
             RunTestCase(collection =>
@@ -51,7 +58,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
 
         private void RunTestCase(Action<IMongoCollection<Model>> testCase)
         {
-            var client = new MongoClient(InfrastructureUtilities.MongoUri);
+            var client = new MongoClient(_fixture.ConnectionString);
             var database = client.GetDatabase("arraymethodtests_smoke_" + Guid.NewGuid().ToString("N"));
 
             try

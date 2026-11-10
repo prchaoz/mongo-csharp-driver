@@ -27,10 +27,17 @@ namespace MongoDB.Driver.SmokeTests.Sdk
     [Trait("Category", "Integration")]
     public class LeftJoinTests
     {
+        private readonly MongoServerFixture _fixture;
+
+        public LeftJoinTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void LeftJoin_returns_matched_and_unmatched_outer_elements()
         {
-            var client = new MongoClient(InfrastructureUtilities.MongoUri);
+            var client = new MongoClient(_fixture.ConnectionString);
             var database = client.GetDatabase("leftjoin_smoke_" + Guid.NewGuid().ToString("N"));
 
             try

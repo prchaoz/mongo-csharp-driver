@@ -26,10 +26,12 @@ namespace MongoDB.Driver.SmokeTests.Sdk
     [Trait("Category", "Integration")]
     public sealed class LoggingTests
     {
+        private readonly MongoServerFixture _fixture;
         private readonly ITestOutputHelper _output;
 
-        public LoggingTests(ITestOutputHelper output)
+        public LoggingTests(MongoServerFixture fixture, ITestOutputHelper output)
         {
+            _fixture = fixture;
             _output = output;
         }
 
@@ -53,7 +55,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
             {
                 using (var loggerFactory = InfrastructureUtilities.GetLoggerFactory(logsTracer, categories))
                 {
-                    var settings = MongoClientSettings.FromConnectionString(InfrastructureUtilities.MongoUri);
+                    var settings = MongoClientSettings.FromConnectionString(_fixture.ConnectionString);
                     settings.LoggingSettings = new LoggingSettings(loggerFactory);
                     var mongoClient = new MongoClient(settings);
 
