@@ -48,8 +48,6 @@ namespace MongoDB.Driver.SmokeTests.Sdk
 
         public MongoServerSource Source { get; private set; }
 
-        public string ConnectionString => _connectionString.Value.GetAwaiter().GetResult();
-
         public Task<string> GetConnectionStringAsync() => _connectionString.Value;
 
         public Task InitializeAsync()
