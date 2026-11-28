@@ -17,6 +17,7 @@ using System;
 using System.Linq;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Clusters;
+using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Encryption;
 using MongoDB.Driver.Tests;
@@ -36,8 +37,19 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
             }
             return new RequireServer();
         }
+
+        public static RequireServer Check(DriverTestEnvironment environment)
+        {
+            if (Environment.GetEnvironmentVariable("SKIPTESTSTHATREQUIRESERVER") != null)
+            {
+                throw new SkipException("Test skipped because it requires a server.");
+            }
+            return new RequireServer(environment);
+        }
         #endregion
 
+        // Transitional: null while a caller still relies on the static test configuration.
+        private readonly DriverTestEnvironment _environment;
         private readonly int _maxWireVersion;
         private readonly SemanticVersion _serverVersion;
 
@@ -46,6 +58,21 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
             _maxWireVersion = CoreTestConfiguration.MaxWireVersion;
             _serverVersion = CoreTestConfiguration.ServerVersion;
         }
+
+        public RequireServer(DriverTestEnvironment environment)
+        {
+            _environment = Ensure.IsNotNull(environment, nameof(environment));
+            _maxWireVersion = environment.MaxWireVersion;
+            _serverVersion = environment.ServerVersion;
+        }
+
+        private IClusterInternal TestCluster => _environment != null ? _environment.Cluster : CoreTestConfiguration.Cluster;
+        private ConnectionString TestConnectionString => _environment != null ? _environment.ConnectionString : CoreTestConfiguration.ConnectionString;
+        private int TestNumberOfMongoses => _environment != null ? _environment.NumberOfMongoses : CoreTestConfiguration.NumberOfMongoses;
+        private bool TestRequireApiVersion => _environment != null ? _environment.RequireApiVersion : CoreTestConfiguration.RequireApiVersion;
+        private BsonDocument TestServerParameters => _environment != null ? _environment.GetServerParameters() : CoreTestConfiguration.GetServerParameters();
+        private SemanticVersion TestServerVersion => _serverVersion;
+        private string TestStorageEngine => _environment != null ? _environment.StorageEngine : CoreTestConfiguration.StorageEngine;
 
         public RequireServer Authentication(bool authentication)
         {
@@ -59,7 +86,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
 
         internal RequireServer Cluster(Func<IClusterInternal, bool> condition, string because)
         {
-            if (condition(CoreTestConfiguration.Cluster))
+            if (condition(TestCluster))
             {
                 return this;
             }
@@ -113,7 +140,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
         /// <param name="ignorePreviousSetup">Force creating a new connection string and ignore the value assigned by scripts. Use this argument only for local development.</param>
         public RequireServer LoadBalancing(bool enabled, bool ignorePreviousSetup = false)
         {
-            var isLoadBalancing = (ignorePreviousSetup ? CoreTestConfiguration.CreateConnectionString() : CoreTestConfiguration.ConnectionString).LoadBalanced;
+            var isLoadBalancing = (ignorePreviousSetup && _environment == null ? CoreTestConfiguration.CreateConnectionString() : TestConnectionString).LoadBalanced;
             if (isLoadBalancing == enabled)
             {
                 return this;
@@ -123,7 +150,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
 
         public RequireServer RequireApiVersion(bool require = true)
         {
-            if (CoreTestConfiguration.RequireApiVersion == require)
+            if (TestRequireApiVersion == require)
             {
                 return this;
             }
@@ -143,7 +170,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
 
         public RequireServer StableServer(bool stable = true)
         {
-            var serverVersion = CoreTestConfiguration.ServerVersion;
+            var serverVersion = TestServerVersion;
             var isStableServer = serverVersion.PreRelease == null;
 
             if (isStableServer == stable)
@@ -179,7 +206,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
 
         public RequireServer SupportsSessions()
         {
-            var clusterDescription = CoreTestConfiguration.Cluster.Description;
+            var clusterDescription = TestCluster.Description;
             if (clusterDescription.LogicalSessionTimeout != null || GetActualClusterType() == ClusterTypeEnum.LoadBalanced)
             {
                 return this;
@@ -189,7 +216,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
 
         public RequireServer StorageEngine(string storageEngine)
         {
-            var actualStorageEngine = CoreTestConfiguration.StorageEngine;
+            var actualStorageEngine = TestStorageEngine;
             if (actualStorageEngine.Equals(storageEngine, StringComparison.OrdinalIgnoreCase))
             {
                 return this;
@@ -199,7 +226,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
 
         public RequireServer StorageEngines(params string[] storageEngines)
         {
-            var actualStorageEngine = CoreTestConfiguration.StorageEngine;
+            var actualStorageEngine = TestStorageEngine;
             if (storageEngines.Contains(actualStorageEngine, StringComparer.OrdinalIgnoreCase))
             {
                 return this;
@@ -210,7 +237,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
 
         public RequireServer Tls(bool required = true)
         {
-            var usingTls = CoreTestConfiguration.ConnectionString.Tls ?? false;
+            var usingTls = TestConnectionString.Tls ?? false;
             if (usingTls == required)
             {
                 return this;
@@ -233,7 +260,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
 
         public RequireServer MultipleMongoses(bool required)
         {
-            if (!required || CoreTestConfiguration.NumberOfMongoses >= 2)
+            if (!required || TestNumberOfMongoses >= 2)
             {
                 return this;
             }
@@ -257,8 +284,8 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
             // counts, so it returns promptly with the real count rather than spinning the full
             // timeout when the count can never reach `minimum` (e.g. a directConnection only ever
             // sees its single targeted server, so the count tops out at 1).
-            var cluster = CoreTestConfiguration.Cluster;
-            var actualCount = DriverTestConfiguration.GetReplicaSetNumberOfDataBearingMembers(cluster);
+            var cluster = TestCluster;
+            var actualCount = DriverTestEnvironment.GetReplicaSetNumberOfDataBearingMembers(cluster);
             if (actualCount >= minimum)
             {
                 return this;
@@ -268,7 +295,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
 
         public RequireServer VersionGreaterThanOrEqualTo(SemanticVersion version)
         {
-            var actualVersion = CoreTestConfiguration.ServerVersion;
+            var actualVersion = TestServerVersion;
             if (actualVersion >= version)
             {
                 return this;
@@ -298,7 +325,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
 
         public RequireServer VersionLessThanOrEqualTo(SemanticVersion version)
         {
-            var actualVersion = CoreTestConfiguration.ServerVersion;
+            var actualVersion = TestServerVersion;
             if (actualVersion <= version)
             {
                 return this;
@@ -312,14 +339,30 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
         }
 
         // private methods
-        private ClusterType GetActualClusterType() => DriverTestConfiguration.GetActualClusterType(CoreTestConfiguration.Cluster);
+        private ClusterType GetActualClusterType()
+        {
+            if (_environment == null)
+            {
+                return DriverTestConfiguration.GetActualClusterType(TestCluster);
+            }
+
+            // the fixture has already resolved the topology of the deployment
+            switch (_environment.Server.Topology)
+            {
+                case MongoServerTopology.Standalone: return ClusterTypeEnum.Standalone;
+                case MongoServerTopology.ReplicaSet: return ClusterTypeEnum.ReplicaSet;
+                case MongoServerTopology.ShardedCluster: return ClusterTypeEnum.Sharded;
+                case MongoServerTopology.LoadBalanced: return ClusterTypeEnum.LoadBalanced;
+                default: throw new InvalidOperationException($"Unsupported topology {_environment.Server.Topology}.");
+            }
+        }
 
         private bool CanRunOn(BsonDocument requirements)
         {
             return requirements.All(IsRequirementSatisfied);
         }
 
-        private bool IsAuthenticated() => CoreTestConfiguration.ConnectionString.Username != null;
+        private bool IsAuthenticated() => TestConnectionString.Username != null;
 
         private bool IsRequirementSatisfied(BsonElement requirement)
         {
@@ -330,18 +373,18 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
                     return IsAuthenticated() == requirement.Value.ToBoolean();
                 case "minServerVersion":
                     {
-                        var actualVersion = CoreTestConfiguration.ServerVersion;
+                        var actualVersion = TestServerVersion;
                         var minServerVersion = SemanticVersion.Parse(requirement.Value.AsString);
                         return SemanticVersionCompareToAsReleased(actualVersion, minServerVersion) >= 0;
                     }
                 case "maxServerVersion":
                     {
-                        var actualVersion = CoreTestConfiguration.ServerVersion;
+                        var actualVersion = TestServerVersion;
                         var maxServerVersion = SemanticVersion.Parse(requirement.Value.AsString);
                         return SemanticVersionCompareToAsReleased(actualVersion, maxServerVersion) <= 0;
                     }
                 case "authMechanism":
-                    var actualValue = CoreTestConfiguration.GetServerParameters().GetValue("authenticationMechanisms").AsBsonArray;
+                    var actualValue = TestServerParameters.GetValue("authenticationMechanisms").AsBsonArray;
                     return actualValue.Contains(requirement.Value.AsString);
                 case "serverless":
                     var serverlessValue = requirement.Value.AsString;
@@ -353,7 +396,7 @@ namespace MongoDB.Driver.Core.TestHelpers.XunitExtensions
                             throw new FormatException($"Invalid runOn requirement serverless field value: '{requirement.Value}'.");
                     }
                 case "serverParameters":
-                    var serverParameters = CoreTestConfiguration.GetServerParameters();
+                    var serverParameters = TestServerParameters;
                     foreach (var parameter in requirement.Value.AsBsonDocument)
                     {
                         if (serverParameters[parameter.Name] != parameter.Value)
