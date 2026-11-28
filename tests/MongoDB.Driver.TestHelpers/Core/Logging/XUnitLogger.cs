@@ -40,7 +40,9 @@ namespace MongoDB.Driver.Core.TestHelpers.Logging
                 throw new Exception($"Unsupported log state {state}");
             }
 
-            var formatterObject = (Func<object, Exception, string>)(Delegate)formatter;
+            // TState is a struct in newer versions of Microsoft.Extensions.Logging.Abstractions,
+            // so the formatter cannot be reinterpreted as a delegate that takes an object
+            Func<object, Exception, string> formatterObject = (s, e) => formatter((TState)s, e);
             _output.Log(logLevel, _category, keyValuePairs, exception, formatterObject);
         }
 
