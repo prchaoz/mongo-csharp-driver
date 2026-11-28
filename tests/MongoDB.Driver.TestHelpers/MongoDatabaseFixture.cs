@@ -15,10 +15,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using MongoDB.TestHelpers.XunitExtensions;
+using Xunit;
 
 namespace MongoDB.Driver.Tests
 {
-    public class MongoDatabaseFixture : IDisposable
+    public class MongoDatabaseFixture : IDisposable, IAsyncLifetime, IAssemblyFixtureAware<MongoServerFixture>
     {
         private static readonly string __timeStamp = DateTime.Now.ToString("MMddHHmm");
 
@@ -26,6 +29,7 @@ namespace MongoDB.Driver.Tests
         private readonly Lazy<IMongoDatabase> _database;
         private readonly string _databaseName = $"CSTests{__timeStamp}";
         private bool _fixtureInialized;
+        private MongoServerFixture _serverFixture;
         private readonly HashSet<string> _usedCollections = new();
 
         public MongoDatabaseFixture()
@@ -36,6 +40,30 @@ namespace MongoDB.Driver.Tests
 
         public IMongoClient Client => _client.Value;
         public IMongoDatabase Database => _database.Value;
+
+        /// <summary>
+        /// Gets the fixture that provides the MongoDB server. Set by the test framework right after construction.
+        /// </summary>
+        public MongoServerFixture ServerFixture => _serverFixture;
+
+        /// <summary>
+        /// Gets the environment of the default server. Available once <see cref="InitializeAsync"/> has run.
+        /// </summary>
+        public DriverTestEnvironment TestEnvironment { get; private set; }
+
+        public virtual async Task InitializeAsync()
+        {
+            if (_serverFixture == null)
+            {
+                throw new InvalidOperationException($"{GetType().Name} has not been given a {nameof(MongoServerFixture)}. It must be used as a class fixture of a test assembly that registers {nameof(MongoServerFixture)} as an assembly fixture.");
+            }
+
+            TestEnvironment = await _serverFixture.GetEnvironmentAsync();
+        }
+
+        public virtual Task DisposeAsync() => Task.CompletedTask;
+
+        public void SetAssemblyFixture(MongoServerFixture fixture) => _serverFixture = fixture;
 
         public virtual void Dispose()
         {
@@ -63,7 +91,7 @@ namespace MongoDB.Driver.Tests
         }
 
         protected virtual IMongoClient CreateClient()
-            => DriverTestConfiguration.Client;
+            => TestEnvironment.Client;
 
         protected virtual IMongoDatabase CreateDatabase()
         {

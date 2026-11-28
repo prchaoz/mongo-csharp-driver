@@ -146,7 +146,8 @@ namespace MongoDB.Driver.TestHelpers.Containers
 
         private async Task StartReplicaSetAsync(CancellationToken cancellationToken)
         {
-            // replica_sets/basic.json: two data bearing members and an arbiter
+            // replica_sets/basic.json: two data bearing members and an arbiter.
+            // Any data bearing member can win the election, so readiness only requires that a primary exists.
             var ports = GetFreePorts(3);
             _publishedPorts = ports;
 
@@ -162,7 +163,7 @@ namespace MongoDB.Driver.TestHelpers.Containers
             await WaitUntilAsync(
                 first,
                 ports[0],
-                "rs.status().members.filter(m => m.stateStr == 'PRIMARY' || m.stateStr == 'SECONDARY' || m.stateStr == 'ARBITER').length == 3 && db.hello().isWritablePrimary",
+                "rs.status().members.filter(m => m.stateStr == 'PRIMARY' || m.stateStr == 'SECONDARY' || m.stateStr == 'ARBITER').length == 3 && rs.status().members.some(m => m.stateStr == 'PRIMARY')",
                 cancellationToken).ConfigureAwait(false);
 
             Url = UrlWithMultipleShardRouters = $"mongodb://localhost:{ports[0]},localhost:{ports[1]}/?replicaSet={ReplicaSetName}";
@@ -198,7 +199,7 @@ namespace MongoDB.Driver.TestHelpers.Containers
             await WaitUntilAsync(
                 firstShardMember,
                 shardPorts[0],
-                "rs.status().members.filter(m => m.stateStr == 'PRIMARY' || m.stateStr == 'SECONDARY').length == 3 && db.hello().isWritablePrimary",
+                "rs.status().members.filter(m => m.stateStr == 'PRIMARY' || m.stateStr == 'SECONDARY').length == 3 && rs.status().members.some(m => m.stateStr == 'PRIMARY')",
                 cancellationToken).ConfigureAwait(false);
 
             IContainer firstRouter = null;

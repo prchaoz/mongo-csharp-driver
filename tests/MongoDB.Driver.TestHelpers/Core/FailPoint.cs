@@ -41,13 +41,33 @@ namespace MongoDB.Driver.Core.TestHelpers
 
         #region static
 
+        public static FailPoint Configure(DriverTestEnvironment environment, BsonDocument command, bool? withAsync = null) =>
+            Configure(WritableServerSelector.Instance, command, withAsync, environment.Client.GetClusterInternal());
+
+        public static FailPoint Configure(DriverTestEnvironment environment, IServerSelector serverSelector, BsonDocument command, bool? withAsync = null) =>
+            Configure(serverSelector, command, withAsync, environment.Client.GetClusterInternal());
+
+        public static FailPoint Configure(DriverTestEnvironment environment, string name, BsonDocument args, bool? withAsync = null)
+        {
+            Ensure.IsNotNull(name, nameof(name));
+            Ensure.IsNotNull(args, nameof(args));
+            var command = new BsonDocument("configureFailPoint", name).Merge(args, overwriteExistingElements: false);
+            return Configure(environment, command, withAsync);
+        }
+
+        public static FailPoint ConfigureAlwaysOn(DriverTestEnvironment environment, string name, bool? withAsync = null)
+        {
+            var args = new BsonDocument("mode", "alwaysOn");
+            return Configure(environment, name, args, withAsync);
+        }
+
         public static FailPoint Configure(BsonDocument command, bool? withAsync = null, IClusterInternal cluster = null) =>
             Configure(WritableServerSelector.Instance, command, withAsync, cluster);
 
         public static FailPoint Configure(IServerSelector serverSelector, BsonDocument command, bool? withAsync = null, IClusterInternal cluster = null)
         {
             cluster ??= DriverTestConfiguration.Client.GetClusterInternal();
-            DriverTestConfiguration.WaitForAllServersToBeConnected(cluster);
+            DriverTestEnvironment.WaitForAllServersToBeConnected(cluster);
             using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var server = cluster.SelectServer(operationContext, serverSelector);
             var binding = new SingleServerReadWriteBinding(server);
