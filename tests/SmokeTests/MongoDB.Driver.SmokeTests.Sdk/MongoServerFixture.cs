@@ -119,7 +119,8 @@ namespace MongoDB.Driver.SmokeTests.Sdk
         private async Task<string> StartContainerAsync()
         {
             _container = new MongoDbBuilder().Build();
-            await _container.StartAsync(_cts.Token);
+            _cts.CancelAfter(MongoDB.TestHelpers.XunitExtensions.XunitExtensionsConstants.DefaultTestTimeout);
+            await _container.StartAsync(_cts.Token).ConfigureAwait(false);
             return _container.GetConnectionString();
         }
 
