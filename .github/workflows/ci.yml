@@ -75,7 +75,7 @@ jobs:
       - name: Install mongocryptd
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:
-          MONGODB_VERSION: '9.0'
+          MONGODB_VERSION: '9'
         run: |
           . /etc/os-release
           curl -fsSL "https://pgp.mongodb.com/server-${MONGODB_VERSION}.asc" \
