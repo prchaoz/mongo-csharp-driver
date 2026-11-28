@@ -156,6 +156,24 @@ namespace MongoDB.Driver
             return new DatabaseNamespace("Tests" + timestamp);
         }
 
+        internal static CollectionNamespace GetCollectionNamespaceForTestClass(DatabaseNamespace databaseNamespace, Type testClassType)
+        {
+            var collectionName = TruncateCollectionNameIfTooLong(databaseNamespace, testClassType.Name);
+            return new CollectionNamespace(databaseNamespace, collectionName);
+        }
+
+        internal static CollectionNamespace GetCollectionNamespaceForTestMethod(DatabaseNamespace databaseNamespace, string className, string methodName)
+        {
+            var collectionName = TruncateCollectionNameIfTooLong(databaseNamespace, $"{className}-{methodName}");
+            return new CollectionNamespace(databaseNamespace, collectionName);
+        }
+
+        internal static DatabaseNamespace GetDatabaseNamespaceForTestClass(DatabaseNamespace databaseNamespace, Type testClassType)
+        {
+            var databaseName = TruncateDatabaseNameIfTooLong(databaseNamespace.DatabaseName + "-" + testClassType.Name);
+            return new DatabaseNamespace(databaseName);
+        }
+
         internal static ServerApi GetServerApi()
         {
             var serverApiVersion = Environment.GetEnvironmentVariable("MONGODB_API_VERSION");
@@ -516,17 +534,11 @@ namespace MongoDB.Driver
             return clientSettings;
         }
 
-        public CollectionNamespace GetCollectionNamespaceForTestClass(Type testClassType)
-        {
-            var collectionName = TruncateCollectionNameIfTooLong(_databaseNamespace, testClassType.Name);
-            return new CollectionNamespace(_databaseNamespace, collectionName);
-        }
+        public CollectionNamespace GetCollectionNamespaceForTestClass(Type testClassType) =>
+            GetCollectionNamespaceForTestClass(_databaseNamespace, testClassType);
 
-        public CollectionNamespace GetCollectionNamespaceForTestMethod(string className, string methodName)
-        {
-            var collectionName = TruncateCollectionNameIfTooLong(_databaseNamespace, $"{className}-{methodName}");
-            return new CollectionNamespace(_databaseNamespace, collectionName);
-        }
+        public CollectionNamespace GetCollectionNamespaceForTestMethod(string className, string methodName) =>
+            GetCollectionNamespaceForTestMethod(_databaseNamespace, className, methodName);
 
         public ConnectionDescription GetConnectionDescription()
         {
@@ -540,11 +552,8 @@ namespace MongoDB.Driver
             }
         }
 
-        public DatabaseNamespace GetDatabaseNamespaceForTestClass(Type testClassType)
-        {
-            var databaseName = TruncateDatabaseNameIfTooLong(_databaseNamespace.DatabaseName + "-" + testClassType.Name);
-            return new DatabaseNamespace(databaseName);
-        }
+        public DatabaseNamespace GetDatabaseNamespaceForTestClass(Type testClassType) =>
+            GetDatabaseNamespaceForTestClass(_databaseNamespace, testClassType);
 
         public BsonDocument GetServerParameters()
         {

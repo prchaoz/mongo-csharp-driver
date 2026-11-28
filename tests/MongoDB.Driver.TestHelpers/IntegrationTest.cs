@@ -34,6 +34,8 @@ namespace MongoDB.Driver.Tests
 
         public TFixture Fixture => _fixture;
 
+        protected MongoServerFixture ServerFixture => _fixture.ServerFixture;
+
         protected DriverTestEnvironment TestEnvironment => _fixture.TestEnvironment;
     }
 }

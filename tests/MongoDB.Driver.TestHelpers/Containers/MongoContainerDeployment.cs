@@ -22,6 +22,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Docker.DotNet.Models;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 
@@ -41,6 +42,7 @@ namespace MongoDB.Driver.TestHelpers.Containers
         public const string DefaultLoadBalancerImage = "haproxy:lts";
 
         private const string ConfigReplicaSetName = "config";
+        private const int OpenFilesLimit = 64000; // the value recommended by the MongoDB production notes
         private const string ReplicaSetName = "repl0";
         private const string ShardReplicaSetName = "sh01";
         private static readonly TimeSpan __readinessTimeout = TimeSpan.FromMinutes(2);
@@ -277,12 +279,21 @@ namespace MongoDB.Driver.TestHelpers.Containers
         private async Task<IContainer> StartMongoProcessAsync(CancellationToken cancellationToken, params string[] command)
         {
             // enableTestCommands is required by the fail points; mongo-orchestration sets it by default as well
-            var fullCommand = command.Concat(new[] { "--bind_ip_all", "--setParameter", "enableTestCommands=1" }).ToArray();
+            var fullCommand = command.Concat(new[] { "--bind_ip_all", "--setParameter", "enableTestCommands=1" }).ToList();
+            if (command[0] == "mongod")
+            {
+                // By default every mongod sizes its cache from the memory of the whole Docker host, so the members of
+                // a deployment together overcommit a small Docker VM and the kernel kills one of them.
+                fullCommand.Add("--wiredTigerCacheSizeGB");
+                fullCommand.Add("0.25");
+            }
             var port = int.Parse(command[Array.IndexOf(command, "--port") + 1]);
 
             var builder = new ContainerBuilder()
                 .WithImage(_image)
-                .WithCommand(fullCommand);
+                .WithCommand(fullCommand.ToArray())
+                // the default limit of a container can be as low as 1024 open files, which a mongod under test load exceeds
+                .WithCreateParameterModifier(parameters => parameters.HostConfig.Ulimits = new List<Ulimit> { new Ulimit { Name = "nofile", Soft = OpenFilesLimit, Hard = OpenFilesLimit } });
 
             if (_owner == null)
             {

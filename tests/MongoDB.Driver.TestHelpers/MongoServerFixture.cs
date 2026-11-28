@@ -148,6 +148,16 @@ namespace MongoDB.Driver
             _cts.Dispose();
         }
 
+        // The namespace helpers only compute names, so they are available without a server.
+        public CollectionNamespace GetCollectionNamespaceForTestClass(Type testClassType) =>
+            DriverTestEnvironment.GetCollectionNamespaceForTestClass(DatabaseNamespace, testClassType);
+
+        public CollectionNamespace GetCollectionNamespaceForTestMethod(string className, string methodName) =>
+            DriverTestEnvironment.GetCollectionNamespaceForTestMethod(DatabaseNamespace, className, methodName);
+
+        public DatabaseNamespace GetDatabaseNamespaceForTestClass(Type testClassType) =>
+            DriverTestEnvironment.GetDatabaseNamespaceForTestClass(DatabaseNamespace, testClassType);
+
         /// <summary>
         /// Gets the environment (shared client, cluster and server facts) for a server, creating it on first use.
         /// xUnit creates a test class instance per test, so the environments are kept here for the whole assembly.
@@ -166,6 +176,15 @@ namespace MongoDB.Driver
         public async Task<DriverTestEnvironment> GetEnvironmentAsync()
         {
             var server = await GetServerAsync().ConfigureAwait(false);
+            return await GetEnvironmentAsync(server).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Gets the environment of the server whose url reaches all routers of a sharded or load balanced deployment.
+        /// </summary>
+        public async Task<DriverTestEnvironment> GetEnvironmentWithMultipleShardRoutersAsync()
+        {
+            var server = await GetServerWithMultipleShardRoutersAsync().ConfigureAwait(false);
             return await GetEnvironmentAsync(server).ConfigureAwait(false);
         }
 
