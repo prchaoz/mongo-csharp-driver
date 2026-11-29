@@ -35,12 +35,12 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             {
                 "testRunner" => operationName switch
                 {
-                    "assertCollectionExists" => new UnifiedAssertCollectionExistsOperationBuilder().Build(operationArguments),
-                    "assertCollectionNotExists" => new UnifiedAssertCollectionNotExistsOperationBuilder().Build(operationArguments),
+                    "assertCollectionExists" => new UnifiedAssertCollectionExistsOperationBuilder(_entityMap.TestEnvironment).Build(operationArguments),
+                    "assertCollectionNotExists" => new UnifiedAssertCollectionNotExistsOperationBuilder(_entityMap.TestEnvironment).Build(operationArguments),
                     "assertDifferentLsidOnLastTwoCommands" => new UnifiedAssertDifferentLsidOnLastTwoCommandsOperationBuilder(_entityMap).Build(operationArguments),
                     "assertEventCount" => new UnifiedAssertEventCountOperationBuilder(_entityMap).Build(operationArguments),
-                    "assertIndexExists" => new UnifiedAssertIndexExistsOperationBuilder().Build(operationArguments),
-                    "assertIndexNotExists" => new UnifiedAssertIndexNotExistsOperationBuilder().Build(operationArguments),
+                    "assertIndexExists" => new UnifiedAssertIndexExistsOperationBuilder(_entityMap.TestEnvironment).Build(operationArguments),
+                    "assertIndexNotExists" => new UnifiedAssertIndexNotExistsOperationBuilder(_entityMap.TestEnvironment).Build(operationArguments),
                     "assertNumberConnectionsCheckedOut" => new UnifiedAssertNumberConnectionsCheckedOutOperationBuilder(_entityMap).Build(operationArguments),
                     "assertSameLsidOnLastTwoCommands" => new UnifiedAssertSameLsidOnLastTwoCommandsOperationBuilder(_entityMap).Build(operationArguments),
                     "assertSessionDirty" => new UnifiedAssertSessionDirtyOperationBuilder(_entityMap).Build(operationArguments),

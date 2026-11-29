@@ -14,6 +14,7 @@
  */
 
 using System.Linq;
+using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Serializers;
 using Xunit;
@@ -22,8 +23,23 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     [Trait("Category", "Integration")]
     // Regression test for CSHARP-3933.
-    public class AggregateAndPipelineBuilderGroupStageTranslationTests
+    public class AggregateAndPipelineBuilderGroupStageTranslationTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AggregateAndPipelineBuilderGroupStageTranslationTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void Aggregate_Group_with_projection_to_implied_BsonDocument_should_work()
         {
@@ -164,7 +180,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 
         private IMongoCollection<TDocument> GetCollection<TDocument>()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             return database.GetCollection<TDocument>("test");
         }

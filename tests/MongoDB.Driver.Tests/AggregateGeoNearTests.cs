@@ -31,7 +31,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GeoNear_omitting_distanceField_should_return_expected_result()
         {
-            RequireServer.Check().VersionGreaterThanOrEqualTo("8.1.0");
+            TestEnvironment.RequireServer().VersionGreaterThanOrEqualTo("8.1.0");
 
             var collection = Fixture.GeoCollection;
             var result = collection

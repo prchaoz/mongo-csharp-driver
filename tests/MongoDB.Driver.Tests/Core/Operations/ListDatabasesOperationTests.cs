@@ -27,9 +27,10 @@ namespace MongoDB.Driver.Core.Operations
     public class ListDatabasesOperationTests : OperationTestBase
     {
         // constructors
-        public ListDatabasesOperationTests()
+        public ListDatabasesOperationTests(MongoServerFixture fixture)
+            : base(fixture)
         {
-            _databaseNamespace = CoreTestConfiguration.GetDatabaseNamespaceForTestClass(typeof(ListDatabasesOperationTests));
+            _databaseNamespace = ServerFixture.GetDatabaseNamespaceForTestClass(typeof(ListDatabasesOperationTests));
         }
 
         // test methods
@@ -133,7 +134,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_return_expected_result(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var subject = new ListDatabasesOperation(_messageEncoderSettings);
             EnsureDatabaseExists(async);
 
@@ -148,7 +149,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_return_the_expected_result_when_filter_is_used(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var filterString = $"{{ name : \"{_databaseNamespace.DatabaseName}\" }}";
             var filter = BsonDocument.Parse(filterString);
@@ -168,7 +169,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)] bool nameOnly,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var subject = new ListDatabasesOperation(_messageEncoderSettings)
             {
@@ -198,7 +199,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var subject = new ListDatabasesOperation(_messageEncoderSettings);
 
             await VerifyOperationNameIsSet(subject, async, "listDatabases");

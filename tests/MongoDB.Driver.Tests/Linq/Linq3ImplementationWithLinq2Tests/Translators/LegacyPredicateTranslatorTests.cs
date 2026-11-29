@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -31,7 +32,7 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translators
 {
     [Trait("Category", "Integration")]
-    public class LegacyPredicateTranslatorTests
+    public class LegacyPredicateTranslatorTests : IAsyncLifetime
     {
         private static IMongoDatabase __database;
         private static IMongoCollection<C> __collection;
@@ -44,18 +45,29 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         private ObjectId _id4 = ObjectId.GenerateNewId();
         private ObjectId _id5 = ObjectId.GenerateNewId();
 
-        public LegacyPredicateTranslatorTests()
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public LegacyPredicateTranslatorTests(MongoServerFixture fixture)
         {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
             lock (__oneTimeSetupLock)
             {
                 __oneTimeSetupHasRun = __oneTimeSetupHasRun || OneTimeSetup();
             }
         }
 
+        public Task DisposeAsync() => Task.CompletedTask;
+
         public bool OneTimeSetup()
         {
-            __database = DriverTestConfiguration.Client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            __collection = __database.GetCollection<C>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            __database = _environment.Client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            __collection = __database.GetCollection<C>(_fixture.CollectionNamespace.CollectionName);
 
             // documents inserted deliberately out of order to test sorting
             __database.DropCollection(__collection.CollectionNamespace.CollectionName);

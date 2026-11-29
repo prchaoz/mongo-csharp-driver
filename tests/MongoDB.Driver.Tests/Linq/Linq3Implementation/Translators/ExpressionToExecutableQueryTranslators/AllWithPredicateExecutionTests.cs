@@ -24,6 +24,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-2134.
     public class AllWithPredicateExecutionTests : Linq3IntegrationTest
     {
+        public AllWithPredicateExecutionTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Theory]
         [InlineData(false, true)]
         [InlineData(true, false)]

@@ -34,6 +34,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
 {
     public class PredicateTranslatorTests : IntegrationTestBase
     {
+        public PredicateTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void All()
         {
@@ -483,7 +488,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Any_with_a_predicate_on_scalars()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             Assert(
                 x => x.C.E.I.Any(i => i.StartsWith("ick")),
@@ -550,7 +555,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void BitsAllClear_with_bitwise_operators()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             Assert(
                 x => (x.C.E.F & 20) == 0,
@@ -561,7 +566,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void BitsAllSet_with_bitwise_operators()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             Assert(
                 x => (x.C.E.F & 7) == 7,
@@ -572,7 +577,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void BitsAllSet_with_HasFlag()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             Assert(
                 x => x.Q.HasFlag(Q.One),
@@ -583,7 +588,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void BitsAnyClear_with_bitwise_operators()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             Assert(
                 x => (x.C.E.F & 7) != 7,
@@ -594,7 +599,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void BitsAnySet_with_bitwise_operators()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             Assert(
                 x => (x.C.E.F & 20) != 0,

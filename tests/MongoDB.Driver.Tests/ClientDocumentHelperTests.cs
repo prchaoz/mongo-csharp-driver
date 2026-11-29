@@ -31,8 +31,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class ClientDocumentHelperTests
+    public class ClientDocumentHelperTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ClientDocumentHelperTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         private static readonly string __longAString = new string('a', 512);
 
         [Theory]
@@ -62,7 +77,7 @@ namespace MongoDB.Driver.Tests
             string environmentVariableDescription,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Authentication(authentication: false); // speculative authentication makes events asserting hard
+            _environment.RequireServer().Authentication(authentication: false); // speculative authentication makes events asserting hard
 
             ClientDocumentHelperReflector.Initialize();
 
@@ -76,7 +91,7 @@ namespace MongoDB.Driver.Tests
             var eventCapturer = new EventCapturer()
                 .Capture<CommandStartedEvent>(e => e.CommandName == OppressiveLanguageConstants.LegacyHelloCommandName || e.CommandName == "hello");
 
-            using (var client = DriverTestConfiguration.CreateMongoClient(eventCapturer))
+            using (var client = _environment.CreateMongoClient(eventCapturer))
             {
                 var database = client.GetDatabase("db");
                 if (async)

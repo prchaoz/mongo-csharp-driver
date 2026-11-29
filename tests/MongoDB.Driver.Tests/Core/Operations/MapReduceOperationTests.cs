@@ -36,7 +36,8 @@ namespace MongoDB.Driver.Core.Operations
         private readonly IBsonSerializer<BsonDocument> _resultSerializer;
 
         // constructors
-        public MapReduceOperationTests()
+        public MapReduceOperationTests(MongoServerFixture fixture)
+            : base(fixture)
         {
             _mapFunction = "function() { emit(this.x, this.v); }";
             _reduceFunction = "function(key, values) { var sum = 0; for (var i = 0; i < values.length; i++) { sum += values[i]; }; return sum; }";
@@ -139,7 +140,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
 #pragma warning disable CS0618 // Type or member is obsolete
             var subject = new MapReduceOperation<BsonDocument>(_collectionNamespace, _mapFunction, _reduceFunction, _resultSerializer, _messageEncoderSettings);
@@ -161,7 +162,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var collation = new Collation("en_US", caseLevel: caseSensitive, strength: CollationStrength.Primary);
             var filter = BsonDocument.Parse("{ y : 'a' }");
@@ -202,7 +203,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var filter = BsonDocument.Parse("{ y : 'a' }");
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -226,7 +227,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var finalizeFunction = new BsonJavaScript("function(key, reduced) { return -reduced; }");
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -252,7 +253,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
 #pragma warning disable CS0618 // Type or member is obsolete
             var subject = new MapReduceOperation<BsonDocument>(_collectionNamespace, _mapFunction, _reduceFunction, _resultSerializer, _messageEncoderSettings)
@@ -279,7 +280,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var maxTime = seconds.HasValue ? TimeSpan.FromSeconds(seconds.Value) : (TimeSpan?)null;
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -306,7 +307,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var readConcern = new ReadConcern(readConcernLevel);
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -331,7 +332,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var resultSerializer = new ElementDeserializer<double>("value", new DoubleSerializer());
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -351,7 +352,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var finalizeFunction = new BsonJavaScript("function(key, reduced) { return reduced + zeroFromScope; }");
             var scope = new BsonDocument("zeroFromScope", 0);
@@ -379,7 +380,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var sort = new BsonDocument("_id", direction);
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -435,7 +436,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_throw_when_maxTime_is_exceeded(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
 #pragma warning disable CS0618 // Type or member is obsolete
             var subject = new MapReduceOperation<BsonDocument>(_collectionNamespace, _mapFunction, _reduceFunction, _resultSerializer, _messageEncoderSettings);
 #pragma warning restore CS0618 // Type or member is obsolete
@@ -443,7 +444,7 @@ namespace MongoDB.Driver.Core.Operations
             using var session = OperationTestHelper.CreateSession();
             using var operationContext = new OperationContext(session);
 
-            using (var failPoint = FailPoint.ConfigureAlwaysOn(FailPointName.MaxTimeAlwaysTimeout))
+            using (var failPoint = FailPoint.ConfigureAlwaysOn(TestEnvironment, FailPointName.MaxTimeAlwaysTimeout))
             {
                 var exception = Record.Exception(() => ExecuteOperation(operationContext, subject, failPoint.Binding, async));
 
@@ -456,7 +457,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
 #pragma warning disable CS0618 // Type or member is obsolete
             var subject = new MapReduceOperation<BsonDocument>(_collectionNamespace, _mapFunction, _reduceFunction, _resultSerializer, _messageEncoderSettings);

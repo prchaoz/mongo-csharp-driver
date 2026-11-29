@@ -22,6 +22,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     public class ConvertExpressionToAggregationExpressionTranslatorTests : Linq3IntegrationTest
     {
+        public ConvertExpressionToAggregationExpressionTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Should_translate_to_derived_class_on_method_call()
         {

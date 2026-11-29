@@ -25,7 +25,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 
 public class SelectManyMethodToAggregationExpressionTranslatorTests : LinqIntegrationTest<SelectManyMethodToAggregationExpressionTranslatorTests.ClassFixture>
 {
-    private static readonly bool __concatArraysAndSetUnionAccumulatorsSupported = Feature.ConcatArraysAndSetUnionAccumulators.IsSupported(CoreTestConfiguration.MaxWireVersion);
+    private bool __concatArraysAndSetUnionAccumulatorsSupported => Feature.ConcatArraysAndSetUnionAccumulators.IsSupported(TestEnvironment.MaxWireVersion);
 
     public SelectManyMethodToAggregationExpressionTranslatorTests(ClassFixture fixture)
         : base(fixture)
@@ -51,7 +51,7 @@ public class SelectManyMethodToAggregationExpressionTranslatorTests : LinqIntegr
     [Fact]
     public void Enumerable_SelectMany_with_index_should_work()
     {
-        RequireServer.Check().Supports(Feature.ArrayIndexAs);
+        TestEnvironment.RequireServer().Supports(Feature.ArrayIndexAs);
 
         var collection = Fixture.Collection;
 
@@ -85,7 +85,7 @@ public class SelectManyMethodToAggregationExpressionTranslatorTests : LinqIntegr
     [Fact]
     public void Queryable_SelectMany_with_index_should_work()
     {
-        RequireServer.Check().Supports(Feature.ArrayIndexAs);
+        TestEnvironment.RequireServer().Supports(Feature.ArrayIndexAs);
 
         var collection = Fixture.Collection;
 
@@ -167,7 +167,7 @@ public class SelectManyMethodToAggregationExpressionTranslatorTests : LinqIntegr
     [InlineData(ServerVersion.Server81)]
     public void SelectMany_with_index_in_GroupBy_should_not_be_rewritten_to_accumulator(ServerVersion compatibilityLevel)
     {
-        RequireServer.Check().Supports(Feature.ArrayIndexAs);
+        TestEnvironment.RequireServer().Supports(Feature.ArrayIndexAs);
 
         var collection = Fixture.Collection;
         var options = new AggregateOptions { TranslationOptions = new ExpressionTranslationOptions { CompatibilityLevel = compatibilityLevel } };
@@ -194,7 +194,7 @@ public class SelectManyMethodToAggregationExpressionTranslatorTests : LinqIntegr
     [InlineData(ServerVersion.Server81)]
     public void SelectMany_Distinct_with_index_in_GroupBy_should_not_be_rewritten_to_accumulator(ServerVersion compatibilityLevel)
     {
-        RequireServer.Check().Supports(Feature.ArrayIndexAs);
+        TestEnvironment.RequireServer().Supports(Feature.ArrayIndexAs);
 
         var collection = Fixture.Collection;
         var options = new AggregateOptions { TranslationOptions = new ExpressionTranslationOptions { CompatibilityLevel = compatibilityLevel } };
@@ -317,7 +317,7 @@ public class SelectManyMethodToAggregationExpressionTranslatorTests : LinqIntegr
     {
         if (expectAccumulator)
         {
-            RequireServer.Check().Supports(Feature.ConcatArraysAndSetUnionAccumulators);
+            TestEnvironment.RequireServer().Supports(Feature.ConcatArraysAndSetUnionAccumulators);
         }
 
         var collection = Fixture.Collection;
@@ -356,7 +356,7 @@ public class SelectManyMethodToAggregationExpressionTranslatorTests : LinqIntegr
     {
         if (expectAccumulator)
         {
-            RequireServer.Check().Supports(Feature.ConcatArraysAndSetUnionAccumulators);
+            TestEnvironment.RequireServer().Supports(Feature.ConcatArraysAndSetUnionAccumulators);
         }
 
         var collection = Fixture.Collection;

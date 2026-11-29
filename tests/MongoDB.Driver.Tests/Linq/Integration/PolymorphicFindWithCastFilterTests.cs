@@ -31,6 +31,11 @@ namespace MongoDB.Driver.Tests.Linq.Integration;
 // Regression test for CSHARP-4522.
 public class PolymorphicFindWithCastFilterTests : Linq3IntegrationTest
 {
+    public PolymorphicFindWithCastFilterTests(MongoServerFixture fixture)
+        : base(fixture)
+    {
+    }
+
     static PolymorphicFindWithCastFilterTests()
     {
         CreateClassMaps();
@@ -39,7 +44,7 @@ public class PolymorphicFindWithCastFilterTests : Linq3IntegrationTest
     [Fact]
     public void User_provided_example_should_work()
     {
-        var client = DriverTestConfiguration.Client;
+        var client = TestEnvironment.Client;
         var database = client.GetDatabase("test");
         AddSomeData(database);
 

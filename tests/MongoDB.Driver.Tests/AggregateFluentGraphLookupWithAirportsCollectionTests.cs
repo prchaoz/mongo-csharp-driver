@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Attributes;
@@ -27,8 +28,28 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class AggregateFluentGraphLookupWithAirportCollectionTests
+    public class AggregateFluentGraphLookupWithAirportCollectionTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AggregateFluentGraphLookupWithAirportCollectionTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            var databaseNamespace = _fixture.DatabaseNamespace;
+            __database = _environment.Client.GetDatabase(databaseNamespace.DatabaseName);
+            __airportsCollection = __database.GetCollection<Airport>("airports");
+            __ensureTestData ??= new Lazy<bool>(CreateTestData);
+            __travelersCollection = __database.GetCollection<Traveler>("travelers");
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         #region static
         // private static fields
         private static IMongoCollection<Airport> __airportsCollection;
@@ -38,16 +59,6 @@ namespace MongoDB.Driver.Tests
 
         private static Airport __jfk, __bos, __ord, __pwm, __lhr;
         private static Traveler __dev, __eliot, __jeff;
-
-        // static constructor
-        static AggregateFluentGraphLookupWithAirportCollectionTests()
-        {
-            var databaseNamespace = DriverTestConfiguration.DatabaseNamespace;
-            __database = DriverTestConfiguration.Client.GetDatabase(databaseNamespace.DatabaseName);
-            __airportsCollection = __database.GetCollection<Airport>("airports");
-            __ensureTestData = new Lazy<bool>(CreateTestData);
-            __travelersCollection = __database.GetCollection<Traveler>("travelers");
-        }
 
         // private static methods
         private static bool CreateTestData()
@@ -114,7 +125,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var subject = __travelersCollection.Aggregate();
             var connectFromField = (FieldDefinition<Airport, string[]>)"Connects";
@@ -194,7 +205,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_typed_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var subject = __travelersCollection.Aggregate();
             var connectFromField = (FieldDefinition<Airport, string[]>)"Connects";
@@ -272,7 +283,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_typed_with_array_valued_start_with_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var subject = __airportsCollection.Aggregate();
             var options = new AggregateGraphLookupOptions<Airport, Airport, AirportDestinationsIncludingStops>

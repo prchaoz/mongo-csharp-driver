@@ -15,6 +15,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
@@ -23,8 +24,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Specifications.uuid.prose_tests
 {
     [Trait("Category", "Integration")]
-    public class ImplicitEncodingTests
+    public class ImplicitEncodingTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ImplicitEncodingTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void Implicit_encoding_with_csharp_legacy_representation_should_work_as_expected()
         {
@@ -153,9 +169,9 @@ namespace MongoDB.Driver.Tests.Specifications.uuid.prose_tests
 
         private IMongoCollection<TDocument> GetCollection<TDocument>()
         {
-            var client = DriverTestConfiguration.Client;
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<TDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var client = _environment.Client;
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<TDocument>(_fixture.CollectionNamespace.CollectionName);
             return collection;
         }
 

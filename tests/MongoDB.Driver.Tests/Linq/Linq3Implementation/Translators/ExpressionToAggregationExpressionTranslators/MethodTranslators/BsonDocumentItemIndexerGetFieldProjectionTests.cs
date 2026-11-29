@@ -25,6 +25,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4140.
     public class BsonDocumentItemIndexerGetFieldProjectionTests : Linq3IntegrationTest
     {
+        public BsonDocumentItemIndexerGetFieldProjectionTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Theory]
         [InlineData("abc")]
         [InlineData("123")]
@@ -51,7 +56,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData("a.")]
         public void Should_use_getField(string fieldName)
         {
-            RequireServer.Check().Supports(Feature.GetField);
+            TestEnvironment.RequireServer().Supports(Feature.GetField);
 
             var collection = GetCollection<BsonDocument>();
             CreateCollection(collection, new BsonDocument(fieldName, 123));
@@ -72,7 +77,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData("$a$")]
         public void Should_use_getField_with_literal(string fieldName)
         {
-            RequireServer.Check().Supports(Feature.GetField);
+            TestEnvironment.RequireServer().Supports(Feature.GetField);
 
             var collection = GetCollection<BsonDocument>();
             CreateCollection(collection, new BsonDocument(fieldName, 123));

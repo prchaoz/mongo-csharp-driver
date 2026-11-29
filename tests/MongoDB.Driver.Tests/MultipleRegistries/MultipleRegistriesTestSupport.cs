@@ -22,17 +22,17 @@ namespace MongoDB.Driver.Tests;
 
 internal static class MultipleRegistriesTestHelpers
 {
-    public static IMongoCollection<T> GetTypedCollection<T>(IMongoClient client) =>
-        client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-            .GetCollection<T>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+    public static IMongoCollection<T> GetTypedCollection<T>(DriverTestEnvironment environment, IMongoClient client) =>
+        client.GetDatabase(environment.DatabaseNamespace.DatabaseName)
+            .GetCollection<T>(environment.CollectionNamespace.CollectionName);
 
-    public static IMongoClient CreateClientWithDomain(IBsonSerializationDomain domain, bool dropCollection = true)
+    public static IMongoClient CreateClientWithDomain(DriverTestEnvironment environment, IBsonSerializationDomain domain, bool dropCollection = true)
     {
-        var client = DriverTestConfiguration.CreateMongoClient(c => c.SerializationDomain = domain);
+        var client = environment.CreateMongoClient(c => c.SerializationDomain = domain);
         if (dropCollection)
         {
-            client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                .DropCollection(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            client.GetDatabase(environment.DatabaseNamespace.DatabaseName)
+                .DropCollection(environment.CollectionNamespace.CollectionName);
         }
         return client;
     }

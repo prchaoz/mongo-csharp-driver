@@ -40,7 +40,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 
             var stages = Translate(collection, queryable);
 
-            if (Feature.FilterLimit.IsSupported(CoreTestConfiguration.MaxWireVersion))
+            if (Feature.FilterLimit.IsSupported(TestEnvironment.MaxWireVersion))
             {
                 AssertStages(stages, "{ $project : { _v : { $arrayElemAt : [{ $filter : { input : '$List', as : 'v__0', cond : { $gt : ['$$v__0', 2] }, limit : 1 } }, 0] }, _id : 0 } }");
             }

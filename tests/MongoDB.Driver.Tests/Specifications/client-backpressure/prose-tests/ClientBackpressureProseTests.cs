@@ -288,13 +288,28 @@ public class ClientBackpressureProseTestsUnit
 }
 
 [Trait("Category", "Integration")]
-public class ClientBackpressureProseTestsIntegration
+public class ClientBackpressureProseTestsIntegration : IAsyncLifetime
 {
+    private readonly MongoServerFixture _fixture;
+    private DriverTestEnvironment _environment;
+
+    public ClientBackpressureProseTestsIntegration(MongoServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    public async Task InitializeAsync()
+    {
+        _environment = await _fixture.GetEnvironmentAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
     [Fact]
     // https://github.com/mongodb/specifications/blob/b00d61ca19da7d7e25836ec56930048a8d1de501/source/client-backpressure/tests/README.md#test-3-overload-errors-are-retried-a-maximum-of-max_retries-times
     public void Overload_errors_are_retried_a_maximum_of_MAX_RETRIES_times()
     {
-        RequireServer.Check()
+        _environment.RequireServer()
             .ClusterTypes(ClusterType.ReplicaSet)
             .VersionGreaterThanOrEqualTo("4.4.0");
 
@@ -312,15 +327,15 @@ public class ClientBackpressureProseTestsIntegration
 
         var eventCapturer = new EventCapturer().CaptureCommandEvents("find");
 
-        using var failPoint = FailPoint.Configure(failPointCommand);
-        using var client = DriverTestConfiguration.CreateMongoClient(s =>
+        using var failPoint = FailPoint.Configure(_environment, failPointCommand);
+        using var client = _environment.CreateMongoClient(s =>
         {
             s.RetryReads = true;
             s.ClusterConfigurator = b => b.Subscribe(eventCapturer);
         });
 
-        var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-        var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+        var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+        var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
         var exception = Record.Exception(() => collection.FindSync(Builders<BsonDocument>.Filter.Empty));
 
@@ -337,7 +352,7 @@ public class ClientBackpressureProseTestsIntegration
     // https://github.com/mongodb/specifications/blob/b00d61ca19da7d7e25836ec56930048a8d1de501/source/client-backpressure/tests/README.md#test-4-overload-errors-are-retried-a-maximum-of-maxadaptiveretries-times-when-configured
     public void Overload_errors_are_retried_a_maximum_of_maxAdaptiveRetries_times_when_configured()
     {
-        RequireServer.Check()
+        _environment.RequireServer()
             .ClusterTypes(ClusterType.ReplicaSet)
             .VersionGreaterThanOrEqualTo("4.4.0");
 
@@ -355,16 +370,16 @@ public class ClientBackpressureProseTestsIntegration
 
         var eventCapturer = new EventCapturer().CaptureCommandEvents("find");
 
-        using var failPoint = FailPoint.Configure(failPointCommand);
-        using var client = DriverTestConfiguration.CreateMongoClient(s =>
+        using var failPoint = FailPoint.Configure(_environment, failPointCommand);
+        using var client = _environment.CreateMongoClient(s =>
         {
             s.RetryReads = true;
             s.MaxAdaptiveRetries = 1;
             s.ClusterConfigurator = b => b.Subscribe(eventCapturer);
         });
 
-        var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-        var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+        var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+        var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
         var exception = Record.Exception(() => collection.FindSync(Builders<BsonDocument>.Filter.Empty));
 

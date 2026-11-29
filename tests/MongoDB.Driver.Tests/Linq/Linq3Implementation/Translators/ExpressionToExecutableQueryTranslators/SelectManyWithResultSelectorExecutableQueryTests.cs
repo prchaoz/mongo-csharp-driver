@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Linq.Linq3Implementation;
@@ -26,12 +27,27 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     // Regression test for CSHARP-3524.
     [Trait("Category", "Integration")]
-    public class SelectManyWithResultSelectorExecutableQueryTests
+    public class SelectManyWithResultSelectorExecutableQueryTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public SelectManyWithResultSelectorExecutableQueryTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void SelectMany_should_translate_correctly()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             var collection = database.GetCollection<Item>("test");
             var queryable = collection.AsQueryable()

@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
@@ -37,16 +38,27 @@ namespace MongoDB.Driver.Tests.Encryption;
 
 [Trait("Category", "CSFLE")]
 [Trait("Category", "Integration")]
-public class QueryableEncryptionStringQueryTests : LoggableTestClass
+public class QueryableEncryptionStringQueryTests : LoggableTestClass, IAsyncLifetime
 {
     private static readonly CollectionNamespace __keyVaultCollectionNamespace = CollectionNamespace.FromFullName("keyvault.datakeys");
     private static readonly CollectionNamespace __prefixSuffixCollectionNamespace = CollectionNamespace.FromFullName("db.prefix-suffix");
     private static readonly CollectionNamespace __substringCollectionNamespace = CollectionNamespace.FromFullName("db.substring");
 
-    public QueryableEncryptionStringQueryTests(ITestOutputHelper testOutputHelper)
+    private readonly MongoServerFixture _fixture;
+    private DriverTestEnvironment _environment;
+
+    public QueryableEncryptionStringQueryTests(MongoServerFixture fixture, ITestOutputHelper testOutputHelper)
         : base(testOutputHelper)
     {
+        _fixture = fixture;
     }
+
+    public async Task InitializeAsync()
+    {
+        _environment = await _fixture.GetEnvironmentAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory]
     [ParameterAttributeData]
@@ -90,15 +102,15 @@ public class QueryableEncryptionStringQueryTests : LoggableTestClass
             .Should().BeEmpty();
     }
 
-    private static void RequireStringSupport()
+    private void RequireStringSupport()
     {
         // Prefix, suffix, and substring string queries are all GA and require server 9.0+.
-        RequireServer.Check()
+        _environment.RequireServer()
             .Supports(Feature.Csfle2QEv2StringAlgorithm)
             .ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
 
         // QE string queries require crypt_shared; skip when only mongocryptd is available (see SERVER-106469).
-        CoreTestConfiguration.SkipMongocryptdTests_SERVER_106469(checkForSharedLib: true);
+        _environment.SkipMongocryptdTests_SERVER_106469(checkForSharedLib: true);
     }
 
     // Creates the prefix/suffix and substring QE collections, populates the key vault, inserts a document into
@@ -143,7 +155,7 @@ public class QueryableEncryptionStringQueryTests : LoggableTestClass
 
     private IMongoClient CreateClient(bool withAutoEncryption = false)
     {
-        var settings = DriverTestConfiguration.GetClientSettings();
+        var settings = _environment.GetClientSettings();
         var configurator = settings.ClusterConfigurator;
         settings.ClusterConfigurator = b => configurator?.Invoke(b);
         settings.ClusterSource = DisposingClusterSource.Instance;
@@ -151,7 +163,7 @@ public class QueryableEncryptionStringQueryTests : LoggableTestClass
         if (withAutoEncryption)
         {
             var extraOptions = new Dictionary<string, object>();
-            EncryptionTestHelper.ConfigureDefaultExtraOptions(extraOptions);
+            EncryptionTestHelper.ConfigureDefaultExtraOptions(_environment, extraOptions);
 
             // No schemaMap/encryptedFieldsMap: the QE collection's encryptedFields metadata is fetched from the server.
             settings.AutoEncryptionOptions = new AutoEncryptionOptions(

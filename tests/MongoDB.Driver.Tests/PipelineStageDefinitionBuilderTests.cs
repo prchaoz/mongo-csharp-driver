@@ -15,6 +15,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -28,8 +29,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class PipelineStageDefinitionBuilderTests
+    public class PipelineStageDefinitionBuilderTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public PipelineStageDefinitionBuilderTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         // public methods
         [Theory]
         [InlineData(null, "{ $changeStream : { } }")]
@@ -223,7 +239,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_with_many_to_one_parameters_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             var database = GetDatabase();
             var collection = database.GetCollection<ManyToOne>("collectionManyToOne");
 
@@ -249,7 +265,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_with_one_to_many_parameters_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             var database = GetDatabase();
             var collection = database.GetCollection<OneToMany>("collectionOneToMany");
 
@@ -275,7 +291,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_with_one_to_one_parameters_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             var database = GetDatabase();
             var collection = database.GetCollection<OneToOne>("collectionOneToOne");
 
@@ -301,9 +317,9 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Lookup_with_let_should_return_the_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
-            var client = new MongoClient(CoreTestConfiguration.ConnectionString.ToString());
+            var client = new MongoClient(_environment.ConnectionString.ToString());
             var warehousesCollection = client.GetDatabase("test").GetCollection<BsonDocument>("warehouses");
 
             var lookupPipeline = new EmptyPipelineDefinition<BsonDocument>()
@@ -360,9 +376,9 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Lookup_without_optional_let_should_return_the_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
-            var client = new MongoClient(CoreTestConfiguration.ConnectionString.ToString());
+            var client = new MongoClient(_environment.ConnectionString.ToString());
             var warehousesCollection = client.GetDatabase("test").GetCollection<BsonDocument>("warehouses");
 
             var lookupPipeline = new EmptyPipelineDefinition<BsonDocument>();
@@ -390,7 +406,7 @@ namespace MongoDB.Driver.Tests
         [InlineData("database2", "collection2", "{ $merge : { into : { db : 'database2', coll : 'collection2' } } }")]
         public void Merge_with_default_options_should_return_the_expected_result(string outputDatabaseName, string outputCollectionName, string expectedStage)
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var outputDatabase = client.GetDatabase(outputDatabaseName);
             var outputCollection = outputDatabase.GetCollection<BsonDocument>(outputCollectionName);
             var mergeOptions = new MergeStageOptions<BsonDocument>();
@@ -407,7 +423,7 @@ namespace MongoDB.Driver.Tests
         [InlineData("{ a : 1, b : 2 }", "{ $merge : { into : { db : 'database', coll : 'collection' }, let : { a : 1, b : 2 }, whenMatched : [{ $project : { _id : '$_id' } }] } }")]
         public void Merge_with_LetVariables_should_return_the_expected_result(string letVariables, string expectedStage)
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var outputDatabase = client.GetDatabase("database");
             var outputCollection = outputDatabase.GetCollection<BsonDocument>("collection");
             var mergeOptions = new MergeStageOptions<BsonDocument>
@@ -428,7 +444,7 @@ namespace MongoDB.Driver.Tests
         [InlineData("a,b", "{ $merge : { into : { db : 'database', coll : 'collection' }, on : ['a', 'b'] } }")]
         public void Merge_with_OnFieldNames_should_return_the_expected_result(string fieldNames, string expectedStage)
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var outputDatabase = client.GetDatabase("database");
             var outputCollection = outputDatabase.GetCollection<BsonDocument>("collection");
             var mergeOptions = new MergeStageOptions<BsonDocument> { OnFieldNames = fieldNames.Split(',') };
@@ -447,7 +463,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(MergeStageWhenMatched.Replace, "{ $merge : { into : { db : 'database', coll : 'collection' }, whenMatched : 'replace' } }")]
         public void Merge_with_WhenMatched_should_return_the_expected_result(MergeStageWhenMatched whenMatched, string expectedStage)
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var outputDatabase = client.GetDatabase("database");
             var outputCollection = outputDatabase.GetCollection<BsonDocument>("collection");
             var mergeOptions = new MergeStageOptions<BsonDocument> { WhenMatched = whenMatched };
@@ -468,7 +484,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(MergeStageWhenNotMatched.Insert, "{ $merge : { into : { db : 'database', coll : 'collection' }, whenNotMatched : 'insert' } }")]
         public void Merge_with_WhenNotMatched_should_return_the_expected_result(MergeStageWhenNotMatched whenNotMatched, string expectedStage)
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var outputDatabase = client.GetDatabase("database");
             var outputCollection = outputDatabase.GetCollection<BsonDocument>("collection");
             var mergeOptions = new MergeStageOptions<BsonDocument> { WhenNotMatched = whenNotMatched };
@@ -517,9 +533,9 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Lookup_with_entity_generic_params_should_return_the_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
-            var client = new MongoClient(CoreTestConfiguration.ConnectionString.ToString());
+            var client = new MongoClient(_environment.ConnectionString.ToString());
             var warehousesCollection = client.GetDatabase("test").GetCollection<Warehouse>("warehouses");
 
             var lookupPipeline = new EmptyPipelineDefinition<Warehouse>()
@@ -575,7 +591,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Lookup_with_empty_required_params_should_throw_expected_exception()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             string warehousesCollectionName = "warehouses";
 
@@ -591,7 +607,7 @@ namespace MongoDB.Driver.Tests
 
             Assert.Throws<ArgumentNullException>(() =>
             {
-                var client = new MongoClient(CoreTestConfiguration.ConnectionString.ToString());
+                var client = new MongoClient(_environment.ConnectionString.ToString());
                 var warehousesCollection = client.GetDatabase("test").GetCollection<BsonDocument>(warehousesCollectionName);
                 PipelineStageDefinitionBuilder.Lookup<BsonDocument, BsonDocument, BsonDocument, IEnumerable<BsonDocument>, BsonDocument>(
                     warehousesCollection,
@@ -603,7 +619,7 @@ namespace MongoDB.Driver.Tests
 
             Assert.Throws<ArgumentNullException>(() =>
             {
-                var client = new MongoClient(CoreTestConfiguration.ConnectionString.ToString());
+                var client = new MongoClient(_environment.ConnectionString.ToString());
                 var warehousesCollection = client.GetDatabase("test").GetCollection<BsonDocument>(warehousesCollectionName);
                 PipelineStageDefinitionBuilder.Lookup<BsonDocument, BsonDocument, BsonDocument, IEnumerable<BsonDocument>, BsonDocument>(
                     warehousesCollection,
@@ -1021,8 +1037,8 @@ namespace MongoDB.Driver.Tests
         // private methods
         private IMongoDatabase GetDatabase()
         {
-            var client = DriverTestConfiguration.Client;
-            var databaseName = CoreTestConfiguration.DatabaseNamespace.DatabaseName;
+            var client = _environment.Client;
+            var databaseName = _fixture.DatabaseNamespace.DatabaseName;
             return client.GetDatabase(databaseName);
         }
 

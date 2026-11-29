@@ -14,6 +14,7 @@
  */
 
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core;
@@ -27,12 +28,29 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
 {
     [Trait("Category", "Integration")]
-    public class RetryWriteOnOtherMongos
+    public class RetryWriteOnOtherMongos : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+        private DriverTestEnvironment _environmentWithMultipleShardRouters;
+
+        public RetryWriteOnOtherMongos(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environmentWithMultipleShardRouters = await _fixture.GetEnvironmentWithMultipleShardRoutersAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void Sharded_cluster_retryable_writes_are_retried_on_different_mongos_if_available()
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .ClusterTypes(ClusterType.Sharded)
                 .MultipleMongoses(true);
 
@@ -50,22 +68,21 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
 
             var eventCapturer = new EventCapturer().CaptureCommandEvents("insert");
 
-            using var client = DriverTestConfiguration.CreateMongoClient(
+            using var client = _environmentWithMultipleShardRouters.CreateMongoClient(
                 s =>
                 {
                     s.RetryWrites = true;
                     s.ClusterConfigurator = b => b.Subscribe(eventCapturer);
-                },
-                useMultipleShardRouters: true);
+                });
 
             var failPointServerSelector1 = new EndPointServerSelector(client.Cluster.Description.Servers[0].EndPoint);
             var failPointServerSelector2 = new EndPointServerSelector(client.Cluster.Description.Servers[1].EndPoint);
 
-            using var failPoint1 = FailPoint.Configure(failPointServerSelector1, failPointCommand, cluster: client.GetClusterInternal());
-            using var failPoint2 = FailPoint.Configure(failPointServerSelector2, failPointCommand, cluster: client.GetClusterInternal());
+            using var failPoint1 = FailPoint.Configure(failPointServerSelector1, failPointCommand, withAsync: null, cluster: client.GetClusterInternal());
+            using var failPoint2 = FailPoint.Configure(failPointServerSelector2, failPointCommand, withAsync: null, cluster: client.GetClusterInternal());
 
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
             Assert.Throws<MongoCommandException>(() =>
             {
@@ -82,7 +99,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
         [Fact]
         public void Sharded_cluster_retryable_writes_are_retried_on_same_mongo_if_no_other_is_available()
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Sharded);
+            _environment.RequireServer().ClusterTypes(ClusterType.Sharded);
 
             var failPointCommand = BsonDocument.Parse(
                 @"{
@@ -98,20 +115,19 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
 
             var eventCapturer = new EventCapturer().CaptureCommandEvents("insert");
 
-            using var client = DriverTestConfiguration.CreateMongoClient(
+            using var client = _environment.CreateMongoClient(
                 s =>
                 {
                     s.RetryWrites = true;
                     s.DirectConnection = false;
                     s.ClusterConfigurator = b => b.Subscribe(eventCapturer);
-                },
-                useMultipleShardRouters: false);
+                });
 
             var failPointServerSelector = new EndPointServerSelector(client.Cluster.Description.Servers[0].EndPoint);
-            using var failPoint = FailPoint.Configure(failPointServerSelector, failPointCommand);
+            using var failPoint = FailPoint.Configure(_environment, failPointServerSelector, failPointCommand);
 
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
             collection.InsertOne(new BsonDocument("x", 1));
 

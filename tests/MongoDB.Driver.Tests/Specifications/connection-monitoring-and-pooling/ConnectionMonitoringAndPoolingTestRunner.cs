@@ -45,8 +45,23 @@ namespace MongoDB.Driver.Tests.Specifications.connection_monitoring_and_pooling
 {
     [Trait("Category", "Pool")]
     [Trait("Category", "Integration")]
-    public class ConnectionMonitoringAndPoolingTestRunner
+    public class ConnectionMonitoringAndPoolingTestRunner : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ConnectionMonitoringAndPoolingTestRunner(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         #region static
         private static readonly string[] __alwaysIgnoredEvents =
         {
@@ -310,7 +325,7 @@ namespace MongoDB.Driver.Tests.Specifications.connection_monitoring_and_pooling
         {
             if (document.TryGetValue(Schema.Intergration.runOn, out var runOn))
             {
-                RequireServer.Check().RunOn(runOn.AsBsonArray);
+                _environment.RequireServer().RunOn(runOn.AsBsonArray);
             }
         }
 
@@ -652,7 +667,7 @@ namespace MongoDB.Driver.Tests.Specifications.connection_monitoring_and_pooling
             else
             {
                 var async = test.GetValue(Schema.async).ToBoolean();
-                cluster = CoreTestConfiguration.CreateCluster(b => b
+                cluster = _environment.CreateCluster(b => b
                     .ConfigureServer(s => s.With(
                         heartbeatInterval: TimeSpan.FromMinutes(10), serverMonitoringMode: ServerMonitoringMode.Poll))
                     .ConfigureConnectionPool(c => c.With(
@@ -726,7 +741,7 @@ namespace MongoDB.Driver.Tests.Specifications.connection_monitoring_and_pooling
                     }
 
                     var failPointServerSelector = new EndPointServerSelector(server.EndPoint);
-                    failPoint = FailPoint.Configure(failPointServerSelector, failPointDocument.AsBsonDocument, withAsync: async);
+                    failPoint = FailPoint.Configure(_environment, failPointServerSelector, failPointDocument.AsBsonDocument, withAsync: async);
 
                     if (resetPool)
                     {

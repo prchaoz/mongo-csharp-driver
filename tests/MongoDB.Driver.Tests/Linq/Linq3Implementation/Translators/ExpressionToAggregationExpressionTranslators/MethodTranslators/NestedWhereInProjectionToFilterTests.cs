@@ -22,6 +22,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4047.
     public class NestedWhereInProjectionToFilterTests : Linq3IntegrationTest
     {
+        public NestedWhereInProjectionToFilterTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Nested_where_should_work_with_array()
         {

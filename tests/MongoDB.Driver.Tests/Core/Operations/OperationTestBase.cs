@@ -31,26 +31,45 @@ using Xunit;
 namespace MongoDB.Driver.Core.Operations
 {
     [Trait("Category", "Integration")]
-    public abstract class OperationTestBase : IDisposable
+    public abstract class OperationTestBase : IAsyncLifetime, IDisposable
     {
         private protected IClusterInternal _cluster;
         protected Driver.CollectionNamespace _collectionNamespace;
         protected DatabaseNamespace _databaseNamespace;
         private bool _hasOncePerFixtureRun;
         private protected MessageEncoderSettings _messageEncoderSettings;
-        protected readonly ICoreSessionHandle _session;
+        protected ICoreSessionHandle _session;
 
-        public OperationTestBase()
+        protected OperationTestBase(MongoServerFixture fixture)
         {
-            _cluster = CoreTestConfiguration.Cluster;
-            _databaseNamespace = CoreTestConfiguration.DatabaseNamespace;
-            _collectionNamespace = CoreTestConfiguration.GetCollectionNamespaceForTestClass(GetType());
-            _messageEncoderSettings = CoreTestConfiguration.MessageEncoderSettings;
-            _session = CoreTestConfiguration.StartSession(_cluster);
+            ServerFixture = fixture;
+            _databaseNamespace = fixture.DatabaseNamespace;
+            _collectionNamespace = fixture.GetCollectionNamespaceForTestClass(GetType());
+            _messageEncoderSettings = new MessageEncoderSettings();
         }
+
+        protected MongoServerFixture ServerFixture { get; }
+
+        protected DriverTestEnvironment TestEnvironment { get; private set; }
+
+        // The cluster and the session need the server, so they are created here and not in the constructor.
+        public virtual async Task InitializeAsync()
+        {
+            TestEnvironment = await ServerFixture.GetEnvironmentAsync();
+            _cluster = TestEnvironment.Cluster;
+            _session = TestEnvironment.StartSession();
+        }
+
+        public virtual Task DisposeAsync() => Task.CompletedTask;
 
         public virtual void Dispose()
         {
+            if (_session == null)
+            {
+                // InitializeAsync did not get as far as the server (for example the test was skipped)
+                return;
+            }
+
             _session.ReferenceCount().Should().Be(1);
             _session.Dispose();
 
@@ -291,7 +310,7 @@ namespace MongoDB.Driver.Core.Operations
         private protected ICoreSessionHandle CreateSession(bool useImplicitSession = false, IClusterInternal cluster = null)
         {
             var options = new CoreSessionOptions(isImplicit: useImplicitSession);
-            return CoreTestConfiguration.StartSession(cluster ?? _cluster, options);
+            return DriverTestEnvironment.StartSession(cluster ?? _cluster, options);
         }
 
         protected void Insert(params BsonDocument[] documents)
@@ -325,7 +344,7 @@ namespace MongoDB.Driver.Core.Operations
 
         protected void KillOpenTransactions()
         {
-            var serverVersion = CoreTestConfiguration.ServerVersion;
+            var serverVersion = TestEnvironment.ServerVersion;
             var command = new BsonDocument("killAllSessions", new BsonArray());
 
             try
@@ -479,7 +498,7 @@ namespace MongoDB.Driver.Core.Operations
             string operationName)
         {
             var eventCapturer = new EventCapturer().Capture<ClusterSelectingServerEvent>();
-            using (var cluster = CoreTestConfiguration.CreateCluster(b => b.Subscribe(eventCapturer)))
+            using (var cluster = TestEnvironment.CreateCluster(b => b.Subscribe(eventCapturer)))
             {
                 await ExecuteOperationAsync(operation, cluster, async);
                 var @event = eventCapturer.Events.OfType<ClusterSelectingServerEvent>().Single();
@@ -493,7 +512,7 @@ namespace MongoDB.Driver.Core.Operations
            string operationName)
         {
             var eventCapturer = new EventCapturer().Capture<ClusterSelectingServerEvent>();
-            using (var cluster = CoreTestConfiguration.CreateCluster(b => b.Subscribe(eventCapturer)))
+            using (var cluster = TestEnvironment.CreateCluster(b => b.Subscribe(eventCapturer)))
             {
                 await ExecuteOperationAsync(operation, cluster, async);
                 var @event = eventCapturer.Events.OfType<ClusterSelectingServerEvent>().Single();
@@ -545,7 +564,7 @@ namespace MongoDB.Driver.Core.Operations
             bool useImplicitSession = false)
         {
             var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == commandName);
-            using (var cluster = CoreTestConfiguration.CreateCluster(b => b.Subscribe(eventCapturer)))
+            using (var cluster = TestEnvironment.CreateCluster(b => b.Subscribe(eventCapturer)))
             {
                 using (var session = CreateSession(cluster, useImplicitSession))
                 using (var binding = new WritableServerBinding(cluster))
@@ -600,7 +619,7 @@ namespace MongoDB.Driver.Core.Operations
         private ICoreSessionHandle CreateSession(IClusterInternal cluster, bool useImplicitSession)
         {
             var options = new CoreSessionOptions(isImplicit: useImplicitSession);
-            return CoreTestConfiguration.StartSession(cluster, options);
+            return DriverTestEnvironment.StartSession(cluster, options);
         }
 
         protected class Profiler : IDisposable

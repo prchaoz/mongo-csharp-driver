@@ -32,9 +32,12 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
         private BsonDocument _result;
         private IClientSessionHandle _session;
 
-        public JsonDrivenRunAdminCommandTest(IMongoClient mongoClient, IJsonDrivenTestRunner testRunner, Dictionary<string, object> objectMap)
+        private readonly DriverTestEnvironment _environment;
+
+        public JsonDrivenRunAdminCommandTest(DriverTestEnvironment environment, IMongoClient mongoClient, IJsonDrivenTestRunner testRunner, Dictionary<string, object> objectMap)
             : base(testRunner, objectMap)
         {
+            _environment = environment;
             _mongoClientSettings = mongoClient.Settings.Clone();
             _mongoClientSettings.ClusterConfigurator = null;
         }
@@ -65,7 +68,7 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
 
         protected override void CallMethod(CancellationToken cancellationToken)
         {
-            using (var client = DriverTestConfiguration.CreateMongoClient(_mongoClientSettings))
+            using (var client = _environment.CreateMongoClient(_mongoClientSettings))
             {
                 if (_session == null)
                 {
@@ -80,7 +83,7 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
 
         protected override async Task CallMethodAsync(CancellationToken cancellationToken)
         {
-            using (var client = DriverTestConfiguration.CreateMongoClient(_mongoClientSettings))
+            using (var client = _environment.CreateMongoClient(_mongoClientSettings))
             {
                 if (_session == null)
                 {

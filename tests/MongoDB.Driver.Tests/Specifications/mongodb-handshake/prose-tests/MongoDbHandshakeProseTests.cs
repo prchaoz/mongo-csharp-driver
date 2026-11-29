@@ -40,11 +40,22 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
 {
     [Trait("Category", "Integration")]
-    public class MongoDbHandshakeProseTests : LoggableTestClass
+    public class MongoDbHandshakeProseTests : LoggableTestClass, IAsyncLifetime
     {
-        public MongoDbHandshakeProseTests(ITestOutputHelper output) : base(output)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public MongoDbHandshakeProseTests(MongoServerFixture fixture, ITestOutputHelper output) : base(output)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         [Theory]
         [ParameterAttributeData]
@@ -111,12 +122,12 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
         // https://github.com/mongodb/specifications/blob/b00d61ca19da7d7e25836ec56930048a8d1de501/source/mongodb-handshake/tests/README.md#test-9-handshake-documents-include-backpressure-2
         public async Task HandshakeDocumentsIncludeBackpressureVersion()
         {
-            RequireServer.Check().Authentication(authentication: false); // speculative authentication makes events asserting hard
+            _environment.RequireServer().Authentication(authentication: false); // speculative authentication makes events asserting hard
 
             var eventCapturer = new EventCapturer()
                 .Capture<CommandStartedEvent>(e => e.CommandName is "hello" or OppressiveLanguageConstants.LegacyHelloCommandName);
 
-            using var client = DriverTestConfiguration.CreateMongoClient(eventCapturer);
+            using var client = _environment.CreateMongoClient(eventCapturer);
 
             var database = client.GetDatabase("admin");
             await database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1));
@@ -137,7 +148,7 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
             [Values("2.0", null)] string version,
             [Values("Framework Platform", null)] string platform)
         {
-            RequireServer.Check().Authentication(authentication: false); // speculative authentication makes events asserting hard
+            _environment.RequireServer().Authentication(authentication: false); // speculative authentication makes events asserting hard
 
             var eventCapturer = CreateHelloEventCapturer();
             using var client = CreateClient(eventCapturer, new LibraryInfo("library", "1.2", "Library Platform"));
@@ -159,7 +170,7 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
             [Values("2.0", null)] string version,
             [Values("Framework Platform", null)] string platform)
         {
-            RequireServer.Check().Authentication(authentication: false);
+            _environment.RequireServer().Authentication(authentication: false);
 
             var eventCapturer = CreateHelloEventCapturer();
             using var client = CreateClient(eventCapturer, libraryInfo: null);
@@ -181,7 +192,7 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
         public async Task ClientMetadataUpdate_Test3_multiple_successive_metadata_updates_with_duplicate_data(
             [Values(1, 2, 3, 4, 5, 6, 7)] int testCase)
         {
-            RequireServer.Check().Authentication(authentication: false);
+            _environment.RequireServer().Authentication(authentication: false);
 
             var (name, version, platform) = testCase switch
             {
@@ -215,7 +226,7 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
         // https://github.com/mongodb/specifications/blob/290ee48973ed0dc8a7c54668e35b19cb012e94ed/source/mongodb-handshake/tests/README.md#test-4-multiple-metadata-updates-with-duplicate-data
         public async Task ClientMetadataUpdate_Test4_multiple_metadata_updates_with_duplicate_data()
         {
-            RequireServer.Check().Authentication(authentication: false);
+            _environment.RequireServer().Authentication(authentication: false);
 
             var eventCapturer = CreateHelloEventCapturer();
             using var client = CreateClient(eventCapturer, libraryInfo: null);
@@ -239,7 +250,7 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
         // https://github.com/mongodb/specifications/blob/290ee48973ed0dc8a7c54668e35b19cb012e94ed/source/mongodb-handshake/tests/README.md#test-5-metadata-is-not-appended-if-identical-to-initial-metadata
         public async Task ClientMetadataUpdate_Test5_metadata_is_not_appended_if_identical_to_initial_metadata()
         {
-            RequireServer.Check().Authentication(authentication: false);
+            _environment.RequireServer().Authentication(authentication: false);
 
             var eventCapturer = CreateHelloEventCapturer();
             using var client = CreateClient(eventCapturer, new LibraryInfo("library", "1.2", "Library Platform"));
@@ -258,7 +269,7 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
         // https://github.com/mongodb/specifications/blob/290ee48973ed0dc8a7c54668e35b19cb012e94ed/source/mongodb-handshake/tests/README.md#test-6-metadata-is-not-appended-if-identical-to-initial-metadata-separated-by-non-identical-metadata
         public async Task ClientMetadataUpdate_Test6_metadata_is_not_appended_if_identical_to_initial_metadata_separated_by_non_identical_metadata()
         {
-            RequireServer.Check().Authentication(authentication: false);
+            _environment.RequireServer().Authentication(authentication: false);
 
             var eventCapturer = CreateHelloEventCapturer();
             using var client = CreateClient(eventCapturer, new LibraryInfo("library", "1.2", "Library Platform"));
@@ -283,7 +294,7 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
         public async Task ClientMetadataUpdate_Test7_empty_strings_are_unset_when_appending_duplicate_metadata(
             [Values(2, 3)] int testCase) // case 1 (null name) is not applicable: the driver requires a non-null library name
         {
-            RequireServer.Check().Authentication(authentication: false);
+            _environment.RequireServer().Authentication(authentication: false);
 
             var (appended, duplicate) = testCase switch
             {
@@ -312,7 +323,7 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
         public async Task ClientMetadataUpdate_Test8_empty_strings_are_unset_when_appending_metadata_identical_to_initial_metadata(
             [Values(2, 3)] int testCase) // case 1 (null name) is not applicable: the driver requires a non-null library name
         {
-            RequireServer.Check().Authentication(authentication: false);
+            _environment.RequireServer().Authentication(authentication: false);
 
             var (initial, appended) = testCase switch
             {
@@ -340,7 +351,7 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
         public async Task ClientMetadataUpdate_Test10_driver_name_and_version_entries_correspond_by_index(
             [Values(2, 3, 4, 5, 6, 7, 9, 10, 11, 12)] int testCase) // cases 1 and 8 (null name) are not applicable: the driver requires a non-null library name
         {
-            RequireServer.Check().Authentication(authentication: false);
+            _environment.RequireServer().Authentication(authentication: false);
 
             var eventCapturer = CreateHelloEventCapturer();
             using var client = CreateClient(eventCapturer, libraryInfo: null);
@@ -383,7 +394,7 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
         public async Task ClientMetadataUpdate_Test11_appending_metadata_containing_the_delimiter_raises_an_error(
             [Values(1, 2, 3)] int testCase)
         {
-            RequireServer.Check().Authentication(authentication: false);
+            _environment.RequireServer().Authentication(authentication: false);
 
             var (name, version, platform) = testCase switch
             {
@@ -412,8 +423,8 @@ namespace MongoDB.Driver.Tests.Specifications.mongodb_handshake.prose_tests
         private static EventCapturer CreateHelloEventCapturer() =>
             new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName is "hello" or OppressiveLanguageConstants.LegacyHelloCommandName);
 
-        private static MongoClient CreateClient(EventCapturer eventCapturer, LibraryInfo libraryInfo) =>
-            (MongoClient)DriverTestConfiguration.CreateMongoClient(settings =>
+        private MongoClient CreateClient(EventCapturer eventCapturer, LibraryInfo libraryInfo) =>
+            (MongoClient)_environment.CreateMongoClient(settings =>
             {
                 settings.LibraryInfo = libraryInfo;
                 settings.MaxConnectionIdleTime = TimeSpan.FromMilliseconds(1);

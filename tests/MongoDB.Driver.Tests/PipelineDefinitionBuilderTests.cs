@@ -15,6 +15,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -29,6 +30,14 @@ namespace MongoDB.Driver.Tests
 {
     public class PipelineDefinitionBuilderTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public PipelineDefinitionBuilderTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         // public methods
         [Theory]
         [InlineData(ChangeStreamFullDocumentOption.Default, null, "{ $changeStream : { } }")]
@@ -183,10 +192,11 @@ namespace MongoDB.Driver.Tests
 
         [Fact]
         [Trait("Category", "Integration")]
-        public void Merge_should_add_expected_stage()
+        public async Task Merge_should_add_expected_stage()
         {
+            _environment = await _fixture.GetEnvironmentAsync();
             var pipeline = new EmptyPipelineDefinition<BsonDocument>();
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var outputDatabase = client.GetDatabase("database");
             var outputCollection = outputDatabase.GetCollection<BsonDocument>("collection");
             var mergeOptions = new MergeStageOptions<BsonDocument>();

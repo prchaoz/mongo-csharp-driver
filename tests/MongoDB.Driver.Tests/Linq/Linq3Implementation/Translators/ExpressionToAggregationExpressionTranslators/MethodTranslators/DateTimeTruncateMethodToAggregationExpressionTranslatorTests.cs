@@ -23,6 +23,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-3454.
     public class DateTimeTruncateMethodToAggregationExpressionTranslatorTests : Linq3IntegrationTest
     {
+        public DateTimeTruncateMethodToAggregationExpressionTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Truncate_with_Day_should_work()
         {

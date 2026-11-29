@@ -15,6 +15,7 @@
 
 using System;
 using System.Security.Cryptography.X509Certificates;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
 using MongoDB.Driver.TestHelpers;
@@ -25,8 +26,23 @@ namespace MongoDB.Driver.Tests;
 
 [Trait("Category", "Integration")]
 [Trait("Category", "X509")]
-public class X509Tests
+public class X509Tests : IAsyncLifetime
 {
+    private readonly MongoServerFixture _fixture;
+    private DriverTestEnvironment _environment;
+
+    public X509Tests(MongoServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    public async Task InitializeAsync()
+    {
+        _environment = await _fixture.GetEnvironmentAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
     private const string MONGODB_X509_CLIENT_CERTIFICATE_PATH = "MONGO_X509_CLIENT_CERTIFICATE_PATH";
     private const string MONGODB_X509_CLIENT_CERTIFICATE_PASSWORD = "MONGO_X509_CLIENT_CERTIFICATE_PASSWORD";
 
@@ -38,7 +54,7 @@ public class X509Tests
     {
         var clientCertificate = GetClientCertificate(CertificateType.MONGO_X509);
 
-        var settings = DriverTestConfiguration.GetClientSettings();
+        var settings = _environment.GetClientSettings();
         settings.SslSettings.ClientCertificates = [clientCertificate];
 
         AssertAuthenticationSucceeds(settings);
@@ -49,7 +65,7 @@ public class X509Tests
     {
         var clientCertificate = GetClientCertificate(CertificateType.MONGO_X509);
 
-        var settings = DriverTestConfiguration.GetClientSettings();
+        var settings = _environment.GetClientSettings();
         settings.Credential = MongoCredential.CreateMongoX509Credential("wrong_username");
         settings.SslSettings.ClientCertificates = [clientCertificate];
 
@@ -61,7 +77,7 @@ public class X509Tests
     {
         var noUserClientCertificate = GetClientCertificate(CertificateType.MONGO_X509_CLIENT_NO_USER);
 
-        var settings = DriverTestConfiguration.GetClientSettings();
+        var settings = _environment.GetClientSettings();
         settings.SslSettings.ClientCertificates = [noUserClientCertificate];
 
         AssertAuthenticationFails(settings, "Could not find user");
@@ -69,13 +85,13 @@ public class X509Tests
 
     private void AssertAuthenticationSucceeds(MongoClientSettings settings)
     {
-        using var client = DriverTestConfiguration.CreateMongoClient(settings);
+        using var client = _environment.CreateMongoClient(settings);
         _ = client.ListDatabaseNames().ToList();
     }
 
     private void AssertAuthenticationFails(MongoClientSettings settings, string innerExceptionMessage = null)
     {
-        using var client = DriverTestConfiguration.CreateMongoClient(settings);
+        using var client = _environment.CreateMongoClient(settings);
         var exception = Record.Exception(() => client.ListDatabaseNames().ToList());
         exception.Should().BeOfType<MongoAuthenticationException>();
 
@@ -95,7 +111,7 @@ public class X509Tests
 
     private X509Certificate2 GetClientCertificate(CertificateType certificateType)
     {
-        RequireServer.Check().Tls(required: true);
+        _environment.RequireServer().Tls(required: true);
 
         string pathVariable = null;
         string passwordVariable = null;

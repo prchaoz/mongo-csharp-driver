@@ -18,6 +18,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Bindings;
@@ -32,6 +33,14 @@ namespace MongoDB.Driver.Tests.GridFS
 {
     public class GridFSSeekableDownloadStreamTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public GridFSSeekableDownloadStreamTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void CanSeek_should_return_true()
         {
@@ -96,14 +105,15 @@ namespace MongoDB.Driver.Tests.GridFS
         [Theory]
         [ParameterAttributeData]
         [Trait("Category", "Integration")]
-        public void Read_should_return_expected_result(
+        public async Task Read_should_return_expected_result(
             [Values(0.0, 0.5, 1.0, 1.5, 2.0, 2.5)] double fileLengthMultiple,
             [Values(0.0, 0.5)] double positionMultiple,
             [Values(0, 2)] int offset,
             [Values(0.0, 0.5, 1.0)] double countMultiple,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer();
             var chunkSize = 4;
             var bucket = CreateBucket(chunkSize);
             var fileLength = (int)(chunkSize * fileLengthMultiple);
@@ -272,8 +282,8 @@ namespace MongoDB.Driver.Tests.GridFS
         // private methods
         private IGridFSBucket CreateBucket(int chunkSize)
         {
-            var client = DriverTestConfiguration.Client;
-            var databaseNamespace = DriverTestConfiguration.DatabaseNamespace;
+            var client = _environment.Client;
+            var databaseNamespace = _fixture.DatabaseNamespace;
             var database = client.GetDatabase(databaseNamespace.DatabaseName);
             var bucketOptions = new GridFSBucketOptions { ChunkSizeBytes = chunkSize };
             return new GridFSBucket(database, bucketOptions);

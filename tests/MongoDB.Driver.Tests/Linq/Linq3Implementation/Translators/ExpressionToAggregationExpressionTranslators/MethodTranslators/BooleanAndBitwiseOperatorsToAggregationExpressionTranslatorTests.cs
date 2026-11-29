@@ -139,7 +139,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void BitAnd_with_two_arguments_should_work()
         {
-            RequireServer.Check().Supports(Feature.BitwiseOperators);
+            TestEnvironment.RequireServer().Supports(Feature.BitwiseOperators);
             var collection = Fixture.Collection;
 
             var queryable = collection.AsQueryable()
@@ -155,7 +155,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void BitAnd_with_three_arguments_should_work()
         {
-            RequireServer.Check().Supports(Feature.BitwiseOperators);
+            TestEnvironment.RequireServer().Supports(Feature.BitwiseOperators);
             var collection = Fixture.Collection;
 
             var queryable = collection.AsQueryable()
@@ -173,7 +173,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void BitNot_should_work()
         {
-            RequireServer.Check().Supports(Feature.BitwiseOperators);
+            TestEnvironment.RequireServer().Supports(Feature.BitwiseOperators);
             var collection = Fixture.Collection;
 
             var queryable = collection.AsQueryable()
@@ -189,7 +189,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void BitOr_with_two_arguments_should_work()
         {
-            RequireServer.Check().Supports(Feature.BitwiseOperators);
+            TestEnvironment.RequireServer().Supports(Feature.BitwiseOperators);
             var collection = Fixture.Collection;
 
             var queryable = collection.AsQueryable()
@@ -205,7 +205,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void BitOr_with_three_arguments_should_work()
         {
-            RequireServer.Check().Supports(Feature.BitwiseOperators);
+            TestEnvironment.RequireServer().Supports(Feature.BitwiseOperators);
             var collection = Fixture.Collection;
 
             var queryable = collection.AsQueryable()
@@ -221,7 +221,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void BitXor_with_two_arguments_should_work()
         {
-            RequireServer.Check().Supports(Feature.BitwiseOperators);
+            TestEnvironment.RequireServer().Supports(Feature.BitwiseOperators);
             var collection = Fixture.Collection;
 
             var queryable = collection.AsQueryable()
@@ -237,7 +237,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void BitXor_with_three_arguments_should_work()
         {
-            RequireServer.Check().Supports(Feature.BitwiseOperators);
+            TestEnvironment.RequireServer().Supports(Feature.BitwiseOperators);
             var collection = Fixture.Collection;
 
             var queryable = collection.AsQueryable()

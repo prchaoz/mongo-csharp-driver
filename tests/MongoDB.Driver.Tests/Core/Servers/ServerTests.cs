@@ -821,20 +821,35 @@ namespace MongoDB.Driver.Core.Servers
     }
 
     [Trait("Category", "Integration")]
-    public class ServerChannelTests
+    public class ServerChannelTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ServerChannelTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Theory]
         [InlineData(1, 2, 2)]
         [InlineData(2, 1, 2)]
         public void Command_should_send_the_greater_of_the_session_and_cluster_cluster_times(long sessionTimestamp, long clusterTimestamp, long expectedTimestamp)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
+            _environment.RequireServer().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
             var sessionClusterTime = new BsonDocument("clusterTime", new BsonTimestamp(sessionTimestamp));
             var clusterClusterTime = new BsonDocument("clusterTime", new BsonTimestamp(clusterTimestamp));
             var expectedClusterTime = new BsonDocument("clusterTime", new BsonTimestamp(expectedTimestamp));
 
             var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == "ping");
-            using (var cluster = CoreTestConfiguration.CreateCluster(b => b.Subscribe(eventCapturer)))
+            using (var cluster = _environment.CreateCluster(b => b.Subscribe(eventCapturer)))
             using (var session = cluster.StartSession())
             using (var operationContext = new OperationContext(session))
             {
@@ -876,10 +891,10 @@ namespace MongoDB.Driver.Core.Servers
         [Fact]
         public void Command_should_update_the_session_and_cluster_cluster_times()
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
+            _environment.RequireServer().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
 
             var eventCapturer = new EventCapturer().Capture<CommandSucceededEvent>(e => e.CommandName == "ping");
-            using (var cluster = CoreTestConfiguration.CreateCluster(b => b.Subscribe(eventCapturer)))
+            using (var cluster = _environment.CreateCluster(b => b.Subscribe(eventCapturer)))
             using (var session = cluster.StartSession())
             using (var operationContext = new OperationContext(session))
             {
@@ -911,16 +926,15 @@ namespace MongoDB.Driver.Core.Servers
         [ParameterAttributeData]
         public async Task Command_should_use_serverApi([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             var serverApi = new ServerApi(ServerApiVersion.V1);
             var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == "ping");
-            var builder = CoreTestConfiguration
-                .ConfigureCluster(new ClusterBuilder())
+            var builder = _environment.ConfigureCluster(new ClusterBuilder())
                 .Subscribe(eventCapturer)
                 .ConfigureCluster(x => x.With(serverApi: serverApi));
 
-            using (var cluster = CoreTestConfiguration.CreateCluster(builder))
+            using (var cluster = _environment.CreateCluster(builder))
             using (var session = cluster.StartSession())
             using (var operationContext = new OperationContext(session))
             {

@@ -23,6 +23,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4090.
     public class StringStartsWithEndsWithContainsIgnoreCaseFilterTests : Linq3IntegrationTest
     {
+        public StringStartsWithEndsWithContainsIgnoreCaseFilterTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void String_starts_with_with_current_culture_ignore_case_should_work()
         {

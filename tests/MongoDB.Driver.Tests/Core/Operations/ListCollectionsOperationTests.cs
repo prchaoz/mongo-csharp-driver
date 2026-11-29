@@ -29,9 +29,10 @@ namespace MongoDB.Driver.Core.Operations
     public class ListCollectionsOperationTests : OperationTestBase
     {
         // constructors
-        public ListCollectionsOperationTests()
+        public ListCollectionsOperationTests(MongoServerFixture fixture)
+            : base(fixture)
         {
-            _databaseNamespace = CoreTestConfiguration.GetDatabaseNamespaceForTestClass(typeof(ListCollectionsOperationTests));
+            _databaseNamespace = ServerFixture.GetDatabaseNamespaceForTestClass(typeof(ListCollectionsOperationTests));
         }
 
         // test methods
@@ -130,7 +131,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionsExist();
             var subject = new ListCollectionsOperation(_databaseNamespace, _messageEncoderSettings);
             var expectedNames = new[] { "regular", "capped" };
@@ -149,7 +150,7 @@ namespace MongoDB.Driver.Core.Operations
         [InlineData("{ \"options.capped\" : true }", "capped", true)]
         public void Execute_should_return_the_expected_result_when_filter_is_used(string filterString, string expectedName, bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionsExist();
             var filter = BsonDocument.Parse(filterString);
             var subject = new ListCollectionsOperation(_databaseNamespace, _messageEncoderSettings)
@@ -168,7 +169,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public void Execute_should_return_the_expected_result_when_batchSize_is_used([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionsExist();
             int batchSize = 1;
             var subject = new ListCollectionsOperation(_databaseNamespace, _messageEncoderSettings)
@@ -188,7 +189,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var databaseNamespace = new DatabaseNamespace(_databaseNamespace.DatabaseName + "-not");
             var subject = new ListCollectionsOperation(databaseNamespace, _messageEncoderSettings);
 
@@ -203,7 +204,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionsExist();
             var subject = new ListCollectionsOperation(_databaseNamespace, _messageEncoderSettings);
 
@@ -214,7 +215,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionsExist();
             var subject = new ListCollectionsOperation(_databaseNamespace, _messageEncoderSettings);
 

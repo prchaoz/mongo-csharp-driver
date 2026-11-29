@@ -17,6 +17,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core;
@@ -29,12 +30,27 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class CausalConsistencyTests
+    public class CausalConsistencyTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public CausalConsistencyTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void OperationTime_should_have_no_value_on_a_newly_created_ClientSession()
         {
-            RequireServer.Check().SupportsCausalConsistency();
+            _environment.RequireServer().SupportsCausalConsistency();
 
             using (var client = GetClient(new EventCapturer()))
             using (var session = client.StartSession())
@@ -46,14 +62,14 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void AfterClusterTime_should_be_empty_on_the_first_operation()
         {
-            RequireServer.Check().SupportsCausalConsistency();
+            _environment.RequireServer().SupportsCausalConsistency();
 
             var events = new EventCapturer().Capture<CommandStartedEvent>(x => x.CommandName == "aggregate");
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .CountDocuments(session, FilterDefinition<BsonDocument>.Empty);
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -64,7 +80,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Session_OperationTime_should_get_updated_after_an_operation()
         {
-            RequireServer.Check().SupportsCausalConsistency();
+            _environment.RequireServer().SupportsCausalConsistency();
 
             var events = new EventCapturer()
                 .Capture<CommandStartedEvent>(x => x.CommandName == "aggregate")
@@ -72,8 +88,8 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .CountDocuments(session, FilterDefinition<BsonDocument>.Empty);
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -87,7 +103,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void AfterClusterTime_should_be_sent_after_the_first_read_operation()
         {
-            RequireServer.Check().SupportsCausalConsistency();
+            _environment.RequireServer().SupportsCausalConsistency();
 
             var events = new EventCapturer()
                 .Capture<CommandStartedEvent>(x => x.CommandName == "aggregate")
@@ -95,16 +111,16 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .FindSync(session, FilterDefinition<BsonDocument>.Empty, new FindOptions<BsonDocument, BsonDocument> { Limit = 1 });
 
                 var commandSucceededEvent = (CommandSucceededEvent)events.Next();
                 session.OperationTime.Should().Be(commandSucceededEvent.Reply.GetValue("operationTime"));
                 var operationTime = session.OperationTime;
 
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .CountDocuments(session, FilterDefinition<BsonDocument>.Empty);
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -115,7 +131,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void AfterClusterTime_should_be_sent_after_the_first_write_operation()
         {
-            RequireServer.Check().SupportsCausalConsistency();
+            _environment.RequireServer().SupportsCausalConsistency();
 
             var events = new EventCapturer()
                 .Capture<CommandStartedEvent>(x => x.CommandName == "aggregate")
@@ -123,16 +139,16 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .InsertOne(session, new BsonDocument("x", 1));
 
                 var commandSucceededEvent = (CommandSucceededEvent)events.Next();
                 session.OperationTime.Should().Be(commandSucceededEvent.Reply.GetValue("operationTime"));
                 var operationTime = session.OperationTime;
 
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .CountDocuments(session, FilterDefinition<BsonDocument>.Empty);
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -143,15 +159,15 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void AfterClusterTime_should_not_be_sent_when_the_session_is_not_causally_consistent()
         {
-            RequireServer.Check().SupportsCausalConsistency();
+            _environment.RequireServer().SupportsCausalConsistency();
 
             var events = new EventCapturer()
                 .Capture<CommandStartedEvent>(x => x.CommandName == "aggregate");
             using (var client = GetClient(events))
             using (var session = client.StartSession(new ClientSessionOptions { CausalConsistency = false }))
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .CountDocuments(session, FilterDefinition<BsonDocument>.Empty);
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -162,19 +178,19 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void ReadConcern_should_not_include_level_when_using_the_server_default()
         {
-            RequireServer.Check().SupportsCausalConsistency();
+            _environment.RequireServer().SupportsCausalConsistency();
 
             var events = new EventCapturer()
                 .Capture<CommandStartedEvent>(x => x.CommandName == "aggregate");
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .InsertOne(session, new BsonDocument("x", 1));
 
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .WithReadConcern(ReadConcern.Default)
                     .CountDocuments(session, FilterDefinition<BsonDocument>.Empty);
 
@@ -186,19 +202,19 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void ReadConcern_should_include_level_when_not_using_the_server_default()
         {
-            RequireServer.Check().SupportsCausalConsistency();
+            _environment.RequireServer().SupportsCausalConsistency();
 
             var events = new EventCapturer()
                 .Capture<CommandStartedEvent>(x => x.CommandName == "aggregate");
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .InsertOne(session, new BsonDocument("x", 1));
 
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .WithReadConcern(ReadConcern.Majority)
                     .CountDocuments(session, FilterDefinition<BsonDocument>.Empty);
 
@@ -210,7 +226,7 @@ namespace MongoDB.Driver.Tests
 
         private IMongoClient GetClient(EventCapturer capturer)
         {
-            return DriverTestConfiguration.CreateMongoClient(capturer);
+            return _environment.CreateMongoClient(capturer);
         }
     }
 }

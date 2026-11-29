@@ -33,6 +33,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class WriteCommandOperationTests : OperationTestBase
     {
+        public WriteCommandOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         // public methods
         [Fact]
         public void constructor_should_initialize_instance()

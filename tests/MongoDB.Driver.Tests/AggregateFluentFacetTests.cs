@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -28,23 +29,33 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class AggregateFluentFacetTests
+    public class AggregateFluentFacetTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AggregateFluentFacetTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            var client = _environment.Client;
+            var databaseNamespace = _fixture.DatabaseNamespace;
+            __database = client.GetDatabase(databaseNamespace.DatabaseName);
+            __collectionNamespace = _fixture.CollectionNamespace;
+            __ensureTestData ??= new Lazy<bool>(CreateTestData);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         #region static
         // private static fields
-        private static readonly CollectionNamespace __collectionNamespace;
-        private static readonly IMongoDatabase __database;
-        private static readonly Lazy<bool> __ensureTestData;
-
-        // static constructor
-        static AggregateFluentFacetTests()
-        {
-            var client = DriverTestConfiguration.Client;
-            var databaseNamespace = DriverTestConfiguration.DatabaseNamespace;
-            __database = client.GetDatabase(databaseNamespace.DatabaseName);
-            __collectionNamespace = DriverTestConfiguration.CollectionNamespace;
-            __ensureTestData = new Lazy<bool>(CreateTestData);
-        }
+        private static CollectionNamespace __collectionNamespace;
+        private static IMongoDatabase __database;
+        private static Lazy<bool> __ensureTestData;
 
         // private static methods
         private static bool CreateTestData()
@@ -99,7 +110,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Facet_with_1_facet_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var collection = __database.GetCollection<BsonDocument>(__collectionNamespace.CollectionName);
             var subject = collection.Aggregate();
@@ -162,7 +173,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Facet_with_2_facets_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var collection = __database.GetCollection<BsonDocument>(__collectionNamespace.CollectionName);
             var subject = collection.Aggregate();
@@ -240,7 +251,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Facet_with_3_facets_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var collection = __database.GetCollection<BsonDocument>(__collectionNamespace.CollectionName);
             var subject = collection.Aggregate();
@@ -313,7 +324,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Facet_typed_with_1_facet_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var collection = __database.GetCollection<Exhibit>(__collectionNamespace.CollectionName);
             var subject = collection.Aggregate();
@@ -377,7 +388,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Facet_typed_with_2_facets_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var collection = __database.GetCollection<Exhibit>(__collectionNamespace.CollectionName);
             var subject = collection.Aggregate();
@@ -456,7 +467,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Facet_typed_with_3_facets_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var collection = __database.GetCollection<Exhibit>(__collectionNamespace.CollectionName);
             var subject = collection.Aggregate();

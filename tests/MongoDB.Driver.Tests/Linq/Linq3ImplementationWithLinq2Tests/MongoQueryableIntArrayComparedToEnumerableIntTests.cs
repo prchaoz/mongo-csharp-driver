@@ -15,6 +15,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Linq.Linq3Implementation;
@@ -24,18 +25,28 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
 {
     [Trait("Category", "Integration")]
-    public class MongoQueryableIntArrayComparedToEnumerableIntTests
+    public class MongoQueryableIntArrayComparedToEnumerableIntTests : IAsyncLifetime
     {
-        private static readonly IMongoClient __client;
-        private static readonly IMongoCollection<C> __collection;
-        private static readonly IMongoDatabase __database;
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+        private IMongoClient __client;
+        private IMongoCollection<C> __collection;
+        private IMongoDatabase __database;
 
-        static MongoQueryableIntArrayComparedToEnumerableIntTests()
+        public MongoQueryableIntArrayComparedToEnumerableIntTests(MongoServerFixture fixture)
         {
-            __client = DriverTestConfiguration.Client;
-            __database = __client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            __collection = __database.GetCollection<C>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            __client = _environment.Client;
+            __database = __client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            __collection = __database.GetCollection<C>(_fixture.CollectionNamespace.CollectionName);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         public class C
         {

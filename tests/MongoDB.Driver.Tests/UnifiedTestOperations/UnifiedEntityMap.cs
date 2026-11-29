@@ -42,8 +42,8 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
     public sealed class UnifiedEntityMap : IDisposable
     {
         #region static
-        public static UnifiedEntityMap Create(Dictionary<string, IEventFormatter> eventFormatters, LoggingSettings loggingSettings, bool async, BsonDocument lastKnownClusterTime)
-            => new(eventFormatters, loggingSettings, async, lastKnownClusterTime);
+        public static UnifiedEntityMap Create(DriverTestEnvironment environment, DriverTestEnvironment environmentWithMultipleShardRouters, Dictionary<string, IEventFormatter> eventFormatters, LoggingSettings loggingSettings, bool async, BsonDocument lastKnownClusterTime)
+            => new(environment, environmentWithMultipleShardRouters, eventFormatters, loggingSettings, async, lastKnownClusterTime);
 
         #endregion
 
@@ -76,12 +76,19 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
         private readonly Dictionary<string, Task> _threads = new();
         private readonly Dictionary<string, ClusterDescription> _topologyDescriptions = new();
 
+        private readonly DriverTestEnvironment _environment;
+        private readonly DriverTestEnvironment _environmentWithMultipleShardRouters;
+
         private UnifiedEntityMap(
+            DriverTestEnvironment environment,
+            DriverTestEnvironment environmentWithMultipleShardRouters,
             Dictionary<string, IEventFormatter> eventFormatters,
             LoggingSettings loggingSettings,
             bool async,
             BsonDocument lastKnownClusterTime)
         {
+            _environment = environment;
+            _environmentWithMultipleShardRouters = environmentWithMultipleShardRouters;
             _eventFormatters = eventFormatters ?? new();
             _loggingSettings = loggingSettings;
             _async = async;
@@ -90,6 +97,16 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
 
         // public properties
         public bool Async => _async;
+
+        /// <summary>
+        /// Gets the environment of the default server.
+        /// </summary>
+        public DriverTestEnvironment TestEnvironment => _environment;
+
+        /// <summary>
+        /// Gets the environment whose clients connect to all routers of a sharded deployment.
+        /// </summary>
+        public DriverTestEnvironment TestEnvironmentWithMultipleShardRouters => _environmentWithMultipleShardRouters;
 
         public Dictionary<string, GridFSBucket> Buckets
         {
@@ -319,7 +336,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
         private AutoEncryptionOptions ConfigureAutoEncryptionOptions(BsonDocument autoEncryptOpts)
         {
             var extraOptions = new Dictionary<string, object>();
-            EncryptionTestHelper.ConfigureDefaultExtraOptions(extraOptions);
+            EncryptionTestHelper.ConfigureDefaultExtraOptions(_environment, extraOptions);
 
             var bypassAutoEncryption = false;
             bool? bypassQueryAnalysis = null;
@@ -510,7 +527,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             var useMultipleShardRouters = false;
             TimeSpan? waitQueueTimeout = null;
             var writeConcern = WriteConcern.Acknowledged;
-            var serverApi = CoreTestConfiguration.ServerApi;
+            var serverApi = _environment.ServerApi;
             TimeSpan? wTimeout = null;
             TimeSpan? awaitMinPoolSizeTimeout = null;
 
@@ -641,7 +658,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
                         break;
                     case "useMultipleMongoses":
                         useMultipleShardRouters = element.Value.AsBoolean;
-                        RequireServer.Check().MultipleMongosesIfSharded(required: useMultipleShardRouters);
+                        _environment.RequireServer().MultipleMongosesIfSharded(required: useMultipleShardRouters);
                         break;
                     case "observeLogMessages":
                         loggingComponents = element.Value.AsBsonDocument
@@ -750,7 +767,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             }
 
             var eventCapturers = clientEventCapturers.Select(c => c.Value).ToArray();
-            var client = DriverTestConfiguration.CreateMongoClient(
+            var client = (useMultipleShardRouters ? _environmentWithMultipleShardRouters : _environment).CreateMongoClient(
                 settings =>
                 {
                     settings.ApplicationName = FailPoint.DecorateApplicationName(appName, async);
@@ -806,8 +823,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
                             }
                         }
                     }
-                },
-                useMultipleShardRouters);
+                });
 
             if (awaitMinPoolSizeTimeout.HasValue && minPoolSize is > 0)
             {

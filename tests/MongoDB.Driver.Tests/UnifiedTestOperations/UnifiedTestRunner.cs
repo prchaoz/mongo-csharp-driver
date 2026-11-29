@@ -44,6 +44,10 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
     public sealed class UnifiedTestRunner : IDisposable
     {
         private UnifiedEntityMap _entityMap;
+#pragma warning disable CA2213 // the environments are owned by MongoServerFixture
+        private readonly DriverTestEnvironment _environment;
+        private readonly DriverTestEnvironment _environmentWithMultipleShardRouters;
+#pragma warning restore CA2213
         private readonly Dictionary<string, object> _additionalArgs;
         private readonly Dictionary<string, IEventFormatter> _eventFormatters;
         private readonly IEventsProcessor _eventsProcessor;
@@ -53,12 +57,16 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
         private readonly ILoggingService _loggingService;
 
         public UnifiedTestRunner(
+            DriverTestEnvironment environment,
+            DriverTestEnvironment environmentWithMultipleShardRouters,
             ILoggingService loggingService,
             Dictionary<string, object> additionalArgs = null,
             Dictionary<string, IEventFormatter> eventFormatters = null,
             Predicate<LogEntry> loggingFilter = null,
             IEventsProcessor eventsProcessor = null)
         {
+            _environment = Ensure.IsNotNull(environment, nameof(environment));
+            _environmentWithMultipleShardRouters = Ensure.IsNotNull(environmentWithMultipleShardRouters, nameof(environmentWithMultipleShardRouters));
             _additionalArgs = additionalArgs; // can be null
             _eventFormatters = eventFormatters; // can be null
             _eventsProcessor = eventsProcessor; // can be null
@@ -123,19 +131,19 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             }
             if (testSetRunOnRequirements != null)
             {
-                RequireServer.Check().RunOn(testSetRunOnRequirements);
+                _environment.RequireServer().RunOn(testSetRunOnRequirements);
             }
             if (runOnRequirements != null)
             {
-                RequireServer.Check().RunOn(runOnRequirements);
+                _environment.RequireServer().RunOn(runOnRequirements);
             }
             if (skipReason != null)
             {
                 throw new SkipException($"Test skipped because '{skipReason}'.");
             }
 
-            var lastKnownClusterTime = AddInitialData(DriverTestConfiguration.Client, initialData, validateInitialDataPropagation);
-            _entityMap = UnifiedEntityMap.Create(_eventFormatters, _loggingService.LoggingSettings, async, lastKnownClusterTime);
+            var lastKnownClusterTime = AddInitialData(_environment.Client, initialData, validateInitialDataPropagation);
+            _entityMap = UnifiedEntityMap.Create(_environment, _environmentWithMultipleShardRouters, _eventFormatters, _loggingService.LoggingSettings, async, lastKnownClusterTime);
             _entityMap.AddRange(entities);
 
             foreach (var operation in operations)
@@ -158,7 +166,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             }
             if (outcome != null)
             {
-                AssertOutcome(DriverTestConfiguration.Client, outcome);
+                AssertOutcome(_environment.Client, outcome);
             }
         }
 
@@ -168,7 +176,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
 
             try
             {
-                KillOpenTransactions(DriverTestConfiguration.Client);
+                KillOpenTransactions(_environment.Client);
             }
             catch
             {
@@ -235,7 +243,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
                 if (validateInitialDataPropagation)
                 {
                     var cluster = client.GetClusterInternal();
-                    if (DriverTestConfiguration.IsReplicaSet(cluster))
+                    if (DriverTestEnvironment.IsReplicaSet(cluster))
                     {
                         var collection = database.GetCollection<BsonDocument>(collectionName);
                         var runCommandOperation = new CountOperation(collection.CollectionNamespace, new MessageEncoderSettings()) { ReadConcern = ReadConcern.Local, };
@@ -427,7 +435,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
 
         private void KillOpenTransactions(IMongoClient client)
         {
-            var serverVersion = CoreTestConfiguration.ServerVersion;
+            var serverVersion = _environment.ServerVersion;
             var command = new BsonDocument("killAllSessions", new BsonArray());
             var adminDatabase = client.GetDatabase(DatabaseNamespace.Admin.DatabaseName);
 

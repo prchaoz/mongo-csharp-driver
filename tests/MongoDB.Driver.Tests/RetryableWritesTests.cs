@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core;
@@ -29,24 +30,35 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class RetryableWritesTests : LoggableTestClass
+    public class RetryableWritesTests : LoggableTestClass, IAsyncLifetime
     {
         // public constructors
-        public RetryableWritesTests(ITestOutputHelper output) :
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public RetryableWritesTests(MongoServerFixture fixture, ITestOutputHelper output) :
             base(output)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         // public methods
         [Fact]
         public void Insert_with_RetryWrites_true_should_work_whether_retryable_writes_are_supported_or_not()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             using (var client = GetClient())
             {
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
                 var document = new BsonDocument("x", 1);
                 collection.InsertOne(document);
             }
@@ -55,7 +67,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Retryable_write_errorlabel_should_not_be_added_with_retryWrites_false()
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Sharded, ClusterType.ReplicaSet);
+            _environment.RequireServer().ClusterTypes(ClusterType.Sharded, ClusterType.ReplicaSet);
 
             var failPointWithRetryableError = @"
             {
@@ -70,8 +82,8 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(retryWrites: false))
             using (ConfigureFailPoint(failPointWithRetryableError))
             {
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
                 var document = new BsonDocument("x", 1);
 
                 var exception = Record.Exception(() => collection.InsertOne(document));
@@ -90,8 +102,8 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .FindOneAndDelete("{x: 'asdfafsdf'}");
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -109,8 +121,8 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .FindOneAndReplace("{x: 'asdfafsdf'}", new BsonDocument("x", 1));
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -128,8 +140,8 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .FindOneAndUpdate("{x: 'asdfafsdf'}", new BsonDocument("$set", new BsonDocument("x", 1)));
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -147,8 +159,8 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .DeleteOne("{x: 'asdfafsdf'}");
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -166,8 +178,8 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .InsertOne(new BsonDocument("x", 1));
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -185,8 +197,8 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .ReplaceOne("{x: 'asdfafsdf'}", new BsonDocument("x", 1));
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -204,8 +216,8 @@ namespace MongoDB.Driver.Tests
             using (var client = GetClient(events))
             using (var session = client.StartSession())
             {
-                client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .UpdateOne("{x: 'asdfafsdf'}", new BsonDocument("$set", new BsonDocument("x", 1)));
 
                 var commandStartedEvent = (CommandStartedEvent)events.Next();
@@ -222,7 +234,7 @@ namespace MongoDB.Driver.Tests
 
         private IMongoClient GetClient(Action<ClusterBuilder> clusterConfigurator, bool retryWrites = true)
         {
-            return DriverTestConfiguration.CreateMongoClient((MongoClientSettings clientSettings) =>
+            return _environment.CreateMongoClient((MongoClientSettings clientSettings) =>
             {
                 clientSettings.ClusterConfigurator = clusterConfigurator;
                 clientSettings.RetryWrites = retryWrites;
@@ -236,11 +248,11 @@ namespace MongoDB.Driver.Tests
         }
 
         private FailPoint ConfigureFailPoint(string failpointCommand) =>
-            FailPoint.Configure(BsonDocument.Parse(failpointCommand));
+            FailPoint.Configure(_environment, BsonDocument.Parse(failpointCommand));
 
         private void RequireSupportForRetryableWrites()
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Sharded, ClusterType.ReplicaSet);
+            _environment.RequireServer().ClusterTypes(ClusterType.Sharded, ClusterType.ReplicaSet);
         }
     }
 }

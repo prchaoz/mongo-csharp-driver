@@ -15,6 +15,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -29,18 +30,33 @@ using static MongoDB.Driver.Tests.MultipleRegistriesTestHelpers;
 namespace MongoDB.Driver.Tests;
 
 [Trait("Category", "Integration")]
-public class MultipleRegistriesLinqTests
+public class MultipleRegistriesLinqTests : IAsyncLifetime
 {
+    private readonly MongoServerFixture _fixture;
+    private DriverTestEnvironment _environment;
+
+    public MultipleRegistriesLinqTests(MongoServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    public async Task InitializeAsync()
+    {
+        _environment = await _fixture.GetEnvironmentAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
     [Fact]
     public void Linq_Concat_across_different_MongoClients_throws()
     {
         var outerDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("outer");
         var innerDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("inner");
 
-        var databaseName = DriverTestConfiguration.DatabaseNamespace.DatabaseName;
-        var outerColl = DriverTestConfiguration.CreateMongoClient(c => c.SerializationDomain = outerDomain)
+        var databaseName = _fixture.DatabaseNamespace.DatabaseName;
+        var outerColl = _environment.CreateMongoClient(c => c.SerializationDomain = outerDomain)
             .GetDatabase(databaseName).GetCollection<Person>("concat_outer");
-        var innerColl = DriverTestConfiguration.CreateMongoClient(c => c.SerializationDomain = innerDomain)
+        var innerColl = _environment.CreateMongoClient(c => c.SerializationDomain = innerDomain)
             .GetDatabase(databaseName).GetCollection<Person>("concat_inner");
 
         var queryable = outerColl.AsQueryable().Concat(innerColl.AsQueryable());
@@ -52,15 +68,15 @@ public class MultipleRegistriesLinqTests
     [Fact]
     public void Linq_Inject_translates_filter_under_outer_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         // Custom domain's CustomStringSerializer rewrites strings with a "test" suffix; the filter value
         // must be serialized through the domain's registry when the Inject path is translated.
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         customDomain.RegisterSerializer(new CustomStringSerializer());
 
-        var client = CreateClientWithDomain(customDomain, dropCollection: false);
-        var collection = GetTypedCollection<Person>(client);
+        var client = CreateClientWithDomain(_environment, customDomain, dropCollection: false);
+        var collection = GetTypedCollection<Person>(_environment, client);
 
         var injectedFilter = Builders<Person>.Filter.Eq(p => p.Name, "Mario");
         var queryable = collection.AsQueryable().Where(p => injectedFilter.Inject());
@@ -73,15 +89,15 @@ public class MultipleRegistriesLinqTests
     [Fact]
     public void Linq_math_methods_translate_under_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         // Register a renaming convention only on the custom domain so the rendered $project's
         // field reference proves the Ceiling/Floor translators consulted this domain's class map.
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         RegisterLowerCaseElementNameConvention(customDomain, typeof(NumericModel));
 
-        var client = CreateClientWithDomain(customDomain, dropCollection: false);
-        var collection = GetTypedCollection<NumericModel>(client);
+        var client = CreateClientWithDomain(_environment, customDomain, dropCollection: false);
+        var collection = GetTypedCollection<NumericModel>(_environment, client);
 
         var queryable = collection
             .AsQueryable()
@@ -100,15 +116,15 @@ public class MultipleRegistriesLinqTests
     [Fact]
     public void Linq_Pick_with_SortBy_runs_under_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         // Register a renaming convention only on the custom domain so the rendered sortBy's
         // field name proves Pick's SortDefinition render path consulted this domain.
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         RegisterLowerCaseElementNameConvention(customDomain, typeof(Person));
 
-        var client = CreateClientWithDomain(customDomain, dropCollection: false);
-        var collection = GetTypedCollection<Person>(client);
+        var client = CreateClientWithDomain(_environment, customDomain, dropCollection: false);
+        var collection = GetTypedCollection<Person>(_environment, client);
 
         var queryable = collection
             .AsQueryable()
@@ -128,15 +144,15 @@ public class MultipleRegistriesLinqTests
     [Fact]
     public void Mql_Constant_translates_under_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         // Register a renaming convention only on the custom domain so the rendered $project's
         // field reference proves Mql.Constant's translator consulted this domain's class map.
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         RegisterLowerCaseElementNameConvention(customDomain, typeof(EnumModel));
 
-        var client = CreateClientWithDomain(customDomain, dropCollection: false);
-        var collection = GetTypedCollection<EnumModel>(client);
+        var client = CreateClientWithDomain(_environment, customDomain, dropCollection: false);
+        var collection = GetTypedCollection<EnumModel>(_environment, client);
 
         var queryable = collection
             .AsQueryable()
@@ -155,15 +171,15 @@ public class MultipleRegistriesLinqTests
     [Fact]
     public void Linq_Where_serializes_constant_through_custom_domain_serializer()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         // CustomStringSerializer appends a "test" suffix; the Where constant must be serialized through
         // the domain's registry (the SerializerFinderVisitConstant path), not the global Default.
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         customDomain.RegisterSerializer(new CustomStringSerializer());
 
-        var client = CreateClientWithDomain(customDomain, dropCollection: false);
-        var collection = GetTypedCollection<Person>(client);
+        var client = CreateClientWithDomain(_environment, customDomain, dropCollection: false);
+        var collection = GetTypedCollection<Person>(_environment, client);
 
         var queryable = collection.AsQueryable().Where(p => p.Name == "Mario");
 
@@ -175,13 +191,13 @@ public class MultipleRegistriesLinqTests
     [Fact]
     public void Linq_GroupBy_resolves_key_field_name_under_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         RegisterLowerCaseElementNameConvention(customDomain, typeof(Person));
 
-        var client = CreateClientWithDomain(customDomain, dropCollection: false);
-        var collection = GetTypedCollection<Person>(client);
+        var client = CreateClientWithDomain(_environment, customDomain, dropCollection: false);
+        var collection = GetTypedCollection<Person>(_environment, client);
 
         var queryable = collection.AsQueryable().GroupBy(p => p.Name).Select(g => new { g.Key, Count = g.Count() });
 
@@ -196,13 +212,13 @@ public class MultipleRegistriesLinqTests
     [Fact]
     public void Linq_OrderBy_resolves_field_name_under_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         RegisterLowerCaseElementNameConvention(customDomain, typeof(Person));
 
-        var client = CreateClientWithDomain(customDomain, dropCollection: false);
-        var collection = GetTypedCollection<Person>(client);
+        var client = CreateClientWithDomain(_environment, customDomain, dropCollection: false);
+        var collection = GetTypedCollection<Person>(_environment, client);
 
         var queryable = collection.AsQueryable().OrderBy(p => p.Age);
 
@@ -217,7 +233,7 @@ public class MultipleRegistriesLinqTests
     [Fact]
     public void Linq_nested_member_resolves_field_name_under_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         // Lowercase both levels so a lowercased nested path proves both class maps were looked up via the custom domain.
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
@@ -225,8 +241,8 @@ public class MultipleRegistriesLinqTests
         pack.AddMemberMapConvention("LowerCaseElementName", m => m.SetElementName(m.MemberName.ToLower()));
         customDomain.ConventionRegistry.Register("lowercase", pack, t => t == typeof(Order) || t == typeof(Customer));
 
-        var client = CreateClientWithDomain(customDomain, dropCollection: false);
-        var collection = GetTypedCollection<Order>(client);
+        var client = CreateClientWithDomain(_environment, customDomain, dropCollection: false);
+        var collection = GetTypedCollection<Order>(_environment, client);
 
         var queryable = collection.AsQueryable().Where(o => o.Customer.Name == "Mario");
 
@@ -240,15 +256,15 @@ public class MultipleRegistriesLinqTests
     [Fact]
     public void Linq_OfType_resolves_discriminator_under_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         // A custom '_type' discriminator (not the default '_t') proves OfType consulted the domain's convention.
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         customDomain.RegisterDiscriminatorConvention(typeof(Shape), new ScalarDiscriminatorConvention(customDomain, "_type"));
         customDomain.RegisterDiscriminator(typeof(Circle), "Circle");
 
-        var client = CreateClientWithDomain(customDomain, dropCollection: false);
-        var collection = GetTypedCollection<Shape>(client);
+        var client = CreateClientWithDomain(_environment, customDomain, dropCollection: false);
+        var collection = GetTypedCollection<Shape>(_environment, client);
 
         var queryable = collection.AsQueryable().OfType<Circle>();
 

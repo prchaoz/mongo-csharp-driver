@@ -28,6 +28,11 @@ namespace MongoDB.Driver.Tests.Linq.Integration
     // Regression test for CSHARP-5349.
     public class InsertWithConfiguredDiscriminatorTests : Linq3IntegrationTest
     {
+        public InsertWithConfiguredDiscriminatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         static InsertWithConfiguredDiscriminatorTests()
         {
             BsonSerializer.RegisterDiscriminatorConvention(typeof(BaseNoRoot), new ScalarDiscriminatorConvention("__type"));

@@ -14,6 +14,7 @@
  */
 
 using System.Linq;
+using System.Threading.Tasks;
 using MongoDB.Driver.Tests.Linq.Linq3Implementation;
 using Xunit;
 
@@ -21,8 +22,23 @@ namespace MongoDB.Driver.Tests.Linq.Integration;
 
 // Regression test for CSHARP-3865.
 [Trait("Category", "Integration")]
-public class StringToLowerToUpperProjectionAndFilterTests
+public class StringToLowerToUpperProjectionAndFilterTests : IAsyncLifetime
 {
+    private readonly MongoServerFixture _fixture;
+    private DriverTestEnvironment _environment;
+
+    public StringToLowerToUpperProjectionAndFilterTests(MongoServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    public async Task InitializeAsync()
+    {
+        _environment = await _fixture.GetEnvironmentAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
     [Fact]
     public void Expression_using_ToLower_should_work()
     {
@@ -245,9 +261,9 @@ public class StringToLowerToUpperProjectionAndFilterTests
 
     private IMongoCollection<Product> GetCollection()
     {
-        var client = DriverTestConfiguration.Client;
-        var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-        return database.GetCollection<Product>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+        var client = _environment.Client;
+        var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+        return database.GetCollection<Product>(_fixture.CollectionNamespace.CollectionName);
     }
 
     private class Product

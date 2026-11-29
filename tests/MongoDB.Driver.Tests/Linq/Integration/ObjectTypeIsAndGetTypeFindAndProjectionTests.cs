@@ -29,6 +29,11 @@ namespace MongoDB.Driver.Tests.Linq.Integration;
 // Regression test for CSHARP-4691.
 public class ObjectTypeIsAndGetTypeFindAndProjectionTests : Linq3IntegrationTest
 {
+    public ObjectTypeIsAndGetTypeFindAndProjectionTests(MongoServerFixture fixture)
+        : base(fixture)
+    {
+    }
+
     static ObjectTypeIsAndGetTypeFindAndProjectionTests()
     {
         BsonClassMap.RegisterClassMap<Activity1>(cm =>

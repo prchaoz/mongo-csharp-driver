@@ -26,23 +26,34 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests.Specifications.transactions
 {
     [Trait("Category", "Integration")]
-    public class TransactionsProseTests : LoggableTestClass
+    public class TransactionsProseTests : LoggableTestClass, IAsyncLifetime
     {
         private const string CollectionName = "txn-test-col";
         private const string DatabaseName = "txn-test";
 
-        public TransactionsProseTests(ITestOutputHelper output) : base(output)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public TransactionsProseTests(MongoServerFixture fixture, ITestOutputHelper output) : base(output)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         // https://github.com/mongodb/specifications/blob/fc7996db26d0ea92091a5034c6acb287ef7282fe/source/transactions/tests/README.md#10-write-concern-not-inherited-from-collection-object-inside-transaction
         [Theory]
         [ParameterAttributeData]
         public async Task Ensure_write_concern_is_not_inherited_from_collection_object_inside_transaction([Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.LoadBalanced, ClusterType.ReplicaSet, ClusterType.Sharded);
+            _environment.RequireServer().ClusterTypes(ClusterType.LoadBalanced, ClusterType.ReplicaSet, ClusterType.Sharded);
 
-            using var client = DriverTestConfiguration.CreateMongoClient();
+            using var client = _environment.CreateMongoClient();
             var database = client.GetDatabase(DatabaseName).WithWriteConcern(WriteConcern.WMajority);
             database.DropCollection(CollectionName);
 

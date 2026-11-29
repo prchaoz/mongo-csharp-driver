@@ -18,6 +18,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
@@ -38,7 +39,7 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class ClusterTests : LoggableTestClass
+    public class ClusterTests : LoggableTestClass, IAsyncLifetime
     {
         private static readonly HashSet<string> __commandsToNotCapture = new HashSet<string>
         {
@@ -54,9 +55,20 @@ namespace MongoDB.Driver.Tests
         private const string CollectionName = "test";
         private const string DatabaseName = "test";
 
-        public ClusterTests(ITestOutputHelper output) : base(output)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ClusterTests(MongoServerFixture fixture, ITestOutputHelper output) : base(output)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         /// <summary>
         /// Test that starting a new transaction on a pinned ClientSession unpins the
@@ -66,12 +78,12 @@ namespace MongoDB.Driver.Tests
         [ParameterAttributeData]
         public void SelectServer_loadbalancing_prose_test([Values(false, true)] bool async)
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .ClusterType(ClusterType.Sharded)
                 .MultipleMongoses(true);
 
             // temporary disable the test on Auth envs due to operations timings irregularities
-            RequireServer.Check().Authentication(false);
+            _environment.RequireServer().Authentication(false);
 
             var applicationName = FailPoint.DecorateApplicationName("loadBalancingTest", async);
             const int threadsCount = 10;
@@ -158,7 +170,7 @@ namespace MongoDB.Driver.Tests
 
         private void CreateCollection()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase(DatabaseName).WithWriteConcern(WriteConcern.WMajority);
 
             var collection = database.GetCollection<BsonDocument>(CollectionName);
@@ -168,7 +180,7 @@ namespace MongoDB.Driver.Tests
         private IMongoClient CreateMongoClient(EventCapturer eventCapturer, string applicationName)
         {
             // Increase localThresholdMS and wait until all nodes are discovered to avoid false positives.
-            var client = DriverTestConfiguration.CreateMongoClient((MongoClientSettings settings) =>
+            var client = _environment.CreateMongoClient((MongoClientSettings settings) =>
                 {
                     settings.Servers = settings.Servers.Take(2).ToArray();
                     settings.ApplicationName = applicationName;
@@ -185,7 +197,7 @@ namespace MongoDB.Driver.Tests
 
         private void DropCollection()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase(DatabaseName).WithWriteConcern(WriteConcern.WMajority);
             database.DropCollection(CollectionName);
         }

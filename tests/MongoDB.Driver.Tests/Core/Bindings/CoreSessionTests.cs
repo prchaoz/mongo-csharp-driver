@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
@@ -32,6 +33,14 @@ namespace MongoDB.Driver.Core.Bindings
 {
     public class CoreSessionTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public CoreSessionTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void constructor_should_initialize_instance()
         {
@@ -237,10 +246,11 @@ namespace MongoDB.Driver.Core.Bindings
 
         [Fact]
         [Trait("Category", "Integration")]
-        public void StartTransaction_should_throw_when_write_concern_is_unacknowledged()
+        public async Task StartTransaction_should_throw_when_write_concern_is_unacknowledged()
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
-            var cluster = CoreTestConfiguration.Cluster;
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer().ClusterType(ClusterType.ReplicaSet);
+            var cluster = _environment.Cluster;
             var session = cluster.StartSession();
             var transactionOptions = new TransactionOptions(writeConcern: WriteConcern.Unacknowledged);
 

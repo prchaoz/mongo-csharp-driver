@@ -51,7 +51,7 @@ namespace MongoDB.Driver.Core.Operations
             var filter = BsonDocument.Parse("{ _id : 1 }");
             var replacement = new BsonArray { new BsonDocument("$set", new BsonDocument("role", "admin")) };
 
-            using var client = DriverTestConfiguration.CreateMongoClient(eventCapturer);
+            using var client = TestEnvironment.CreateMongoClient(eventCapturer);
             var collectionNamespace = Fixture.Collection.CollectionNamespace;
             var collection = client.GetDatabase(collectionNamespace.DatabaseNamespace.DatabaseName)
                 .GetCollection<BsonValue>(collectionNamespace.CollectionName);

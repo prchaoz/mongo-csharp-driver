@@ -47,7 +47,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
                 throw new InvalidOperationException("UnifiedTargetedFailPointOperation requires a pinned server.");
             }
 
-            var client = DriverTestConfiguration.CreateMongoClient(useMultipleShardRouters: true);
+            var client = _entityMap.TestEnvironmentWithMultipleShardRouters.CreateMongoClient();
             _entityMap.RegisterForDispose(client);
 
             var failPoint = FailPoint.Configure(new EndPointServerSelector(pinnedServer), _failPointCommand, _async, client.GetClusterInternal());

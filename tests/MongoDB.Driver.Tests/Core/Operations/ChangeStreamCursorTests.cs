@@ -36,6 +36,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class ChangeStreamCursorTests : OperationTestBase
     {
+        public ChangeStreamCursorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         #region static
         private static readonly int __dummyMaxWireVersion = 0;
         #endregion
@@ -331,7 +336,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)] bool async,
             [Values(false, true)] bool withResumeAfter)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.ReplicaSet);
             var pipeline = new BsonDocument[0];
             var resultSerializer = new ChangeStreamDocumentSerializer<BsonDocument>(BsonDocumentSerializer.Instance);
             var messageEncoderSettings = new MessageEncoderSettings();
@@ -373,7 +378,7 @@ namespace MongoDB.Driver.Core.Operations
         public void GetResumeToken_should_return_expected_results_when_batch_is_not_empty_and_has_not_been_iterated(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.ReplicaSet);
             var pipeline = new BsonDocument[0];
             var resultSerializer = new ChangeStreamDocumentSerializer<BsonDocument>(BsonDocumentSerializer.Instance);
             var messageEncoderSettings = new MessageEncoderSettings();

@@ -30,9 +30,10 @@ namespace MongoDB.Driver.Core.Operations
         private CollectionNamespace _newCollectionNamespace;
 
         // constructors
-        public RenameCollectionOperationTests()
+        public RenameCollectionOperationTests(MongoServerFixture fixture)
+            : base(fixture)
         {
-            _databaseNamespace = CoreTestConfiguration.GetDatabaseNamespaceForTestClass(typeof(RenameCollectionOperationTests));
+            _databaseNamespace = ServerFixture.GetDatabaseNamespaceForTestClass(typeof(RenameCollectionOperationTests));
             _collectionNamespace = new CollectionNamespace(_databaseNamespace, "old");
             _newCollectionNamespace = new CollectionNamespace(_databaseNamespace, "new");
         }
@@ -180,7 +181,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionExists(_collectionNamespace, async);
             EnsureCollectionDoesNotExist(_newCollectionNamespace, async);
             var subject = new RenameCollectionOperation(_collectionNamespace, _newCollectionNamespace, _messageEncoderSettings);
@@ -196,7 +197,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionExists(_collectionNamespace, async);
             EnsureCollectionExists(_newCollectionNamespace, async);
             var subject = new RenameCollectionOperation(_collectionNamespace, _newCollectionNamespace, _messageEncoderSettings)
@@ -213,7 +214,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionExists(_collectionNamespace, async);
             EnsureCollectionDoesNotExist(_newCollectionNamespace, async);
             var subject = new RenameCollectionOperation(_collectionNamespace, _newCollectionNamespace, _messageEncoderSettings);
@@ -227,7 +228,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var subject = new RenameCollectionOperation(_collectionNamespace, _newCollectionNamespace, _messageEncoderSettings)
             {
                 DropTarget = false
@@ -261,7 +262,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterType(ClusterType.ReplicaSet);
             EnsureCollectionExists(_collectionNamespace, async);
             EnsureCollectionDoesNotExist(_newCollectionNamespace, async);
             var subject = new RenameCollectionOperation(_collectionNamespace, _newCollectionNamespace, _messageEncoderSettings)
@@ -279,7 +280,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionExists(_collectionNamespace, async);
             EnsureCollectionDoesNotExist(_newCollectionNamespace, async);
             var subject = new RenameCollectionOperation(_collectionNamespace, _newCollectionNamespace, _messageEncoderSettings);

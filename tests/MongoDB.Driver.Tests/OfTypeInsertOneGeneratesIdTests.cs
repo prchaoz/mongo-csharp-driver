@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
@@ -22,16 +23,31 @@ namespace MongoDB.Driver.Tests
 {
     // Regression test for CSHARP-2622.
     [Trait("Category", "Integration")]
-    public class OfTypeInsertOneGeneratesIdTests
+    public class OfTypeInsertOneGeneratesIdTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public OfTypeInsertOneGeneratesIdTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         // public methods
         [Fact]
         public void InsertOne_to_oftype_collection_should_generate_id()
         {
-            var collectionNamespace = CoreTestConfiguration.GetCollectionNamespaceForTestClass(typeof(OfTypeInsertOneGeneratesIdTests));
+            var collectionNamespace = _fixture.GetCollectionNamespaceForTestClass(typeof(OfTypeInsertOneGeneratesIdTests));
             var databaseName = collectionNamespace.DatabaseNamespace.DatabaseName;
             var collectionName = collectionNamespace.CollectionName;
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase(databaseName);
             var collection = database.GetCollection<C>(collectionName);
             var ofTypeCollection = collection.OfType<D>();

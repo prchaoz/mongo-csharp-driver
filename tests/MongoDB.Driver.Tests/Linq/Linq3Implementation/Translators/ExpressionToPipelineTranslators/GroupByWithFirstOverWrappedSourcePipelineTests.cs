@@ -37,7 +37,7 @@ public class GroupByWithFirstOverWrappedSourcePipelineTests : LinqIntegrationTes
     [Fact]
     public void GroupBy_with_First_field_access_should_use_correct_path_when_source_is_wrapped()
     {
-        RequireServer.Check().Supports(Feature.SortArrayOperator);
+        TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
 
         var collection = Fixture.Collection;
 

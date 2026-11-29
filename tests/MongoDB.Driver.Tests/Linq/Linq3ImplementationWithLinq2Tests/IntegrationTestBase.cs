@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using Xunit;
@@ -23,7 +24,7 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
 {
     [Trait("Category", "Integration")]
-    public abstract class IntegrationTestBase
+    public abstract class IntegrationTestBase : IAsyncLifetime
     {
         protected static IMongoCollection<Root> __collection;
         protected static IMongoCollection<Other> __otherCollection;
@@ -32,10 +33,22 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
 
         private static ConcurrentDictionary<Type, bool> __oneTimeSetupTracker = new ConcurrentDictionary<Type, bool>();
 
-        protected IntegrationTestBase()
+        protected IntegrationTestBase(MongoServerFixture fixture)
         {
+            ServerFixture = fixture;
+        }
+
+        protected MongoServerFixture ServerFixture { get; }
+
+        protected DriverTestEnvironment TestEnvironment { get; private set; }
+
+        public virtual async Task InitializeAsync()
+        {
+            TestEnvironment = await ServerFixture.GetEnvironmentAsync();
             __oneTimeSetupTracker.GetOrAdd(GetType(), OneTimeSetup); // run OneTimeSetup once per subclass
         }
+
+        public virtual Task DisposeAsync() => Task.CompletedTask;
 
         protected virtual void FillCustomDocuments(List<Root> customDocuments)
         {
@@ -43,11 +56,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
 
         private bool OneTimeSetup(Type type)
         {
-            var client = DriverTestConfiguration.Client;
-            var db = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            __collection = db.GetCollection<Root>(DriverTestConfiguration.CollectionNamespace.CollectionName);
-            __otherCollection = db.GetCollection<Other>(DriverTestConfiguration.CollectionNamespace.CollectionName + "_other");
-            __customCollection = db.GetCollection<Root>(DriverTestConfiguration.CollectionNamespace.CollectionName + "_custom");
+            var client = TestEnvironment.Client;
+            var db = client.GetDatabase(ServerFixture.DatabaseNamespace.DatabaseName);
+            __collection = db.GetCollection<Root>(ServerFixture.CollectionNamespace.CollectionName);
+            __otherCollection = db.GetCollection<Other>(ServerFixture.CollectionNamespace.CollectionName + "_other");
+            __customCollection = db.GetCollection<Root>(ServerFixture.CollectionNamespace.CollectionName + "_custom");
             db.DropCollection(__collection.CollectionNamespace.CollectionName);
             db.DropCollection(__collection.CollectionNamespace.CollectionName + "_other");
 

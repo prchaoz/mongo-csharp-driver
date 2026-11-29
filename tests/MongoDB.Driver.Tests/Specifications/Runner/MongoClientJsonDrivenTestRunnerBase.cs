@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
@@ -32,12 +33,13 @@ using MongoDB.Driver.Core.TestHelpers.JsonDrivenTests;
 using MongoDB.Driver.Core.TestHelpers.Logging;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Tests.JsonDrivenTests;
+using Xunit;
 using Xunit.Abstractions;
 using Xunit.Sdk;
 
 namespace MongoDB.Driver.Tests.Specifications.Runner
 {
-    public abstract class MongoClientJsonDrivenTestRunnerBase : LoggableTestClass
+    public abstract class MongoClientJsonDrivenTestRunnerBase : LoggableTestClass, IAsyncLifetime
     {
         // private fields
         private bool _async;
@@ -73,12 +75,28 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
         protected BsonDocument LastKnownClusterTime { get; set; }
 
         // public constructors
-        public MongoClientJsonDrivenTestRunnerBase(ITestOutputHelper testOutputHelper)
+        public MongoClientJsonDrivenTestRunnerBase(MongoServerFixture fixture, ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
+            ServerFixture = fixture;
         }
 
         // Protected
+        protected MongoServerFixture ServerFixture { get; }
+
+        protected DriverTestEnvironment TestEnvironment { get; private set; }
+
+        // its clients connect to all routers of a sharded deployment (tests ask for it with useMultipleMongoses)
+        protected DriverTestEnvironment TestEnvironmentWithMultipleShardRouters { get; private set; }
+
+        public virtual async Task InitializeAsync()
+        {
+            TestEnvironment = await ServerFixture.GetEnvironmentAsync();
+            TestEnvironmentWithMultipleShardRouters = await ServerFixture.GetEnvironmentWithMultipleShardRoutersAsync();
+        }
+
+        public virtual Task DisposeAsync() => Task.CompletedTask;
+
         // Virtual properties
         protected virtual HashSet<string> DefaultCommandsToNotCapture => _defaultCommandsToNotCapture;
 
@@ -192,7 +210,7 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
 
             if (document.TryGetValue("runOn", out var runOn))
             {
-                RequireServer.Check().RunOn(runOn.AsBsonArray);
+                TestEnvironment.RequireServer().RunOn(runOn.AsBsonArray);
             }
 
             Logger.LogDebug("Checked server requirements");
@@ -225,7 +243,7 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
 
         protected virtual IMongoClient CreateClientForTestSetup()
         {
-            return DriverTestConfiguration.Client;
+            return TestEnvironment.Client;
         }
 
         protected virtual void CustomDataValidation(BsonDocument shared, BsonDocument test)
@@ -235,7 +253,7 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
 
         private protected virtual JsonDrivenTestFactory CreateJsonDrivenTestFactory(IMongoClient mongoClient, string databaseName, string collectionName, Dictionary<string, object> objectMap, EventCapturer eventCapturer)
         {
-            return new JsonDrivenTestFactory(mongoClient, databaseName, collectionName, bucketName: null, objectMap, eventCapturer);
+            return new JsonDrivenTestFactory(TestEnvironment, mongoClient, databaseName, collectionName, bucketName: null, objectMap, eventCapturer);
         }
 
         protected virtual void DropCollection(IMongoClient client, string databaseName, string collectionName, BsonDocument test, BsonDocument shared)
@@ -471,9 +489,9 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
         protected IMongoClient CreateMongoClient(BsonDocument test, EventCapturer eventCapturer)
         {
             var useMultipleShardRouters = test.GetValue("useMultipleMongoses", false).AsBoolean;
-            RequireServer.Check().MultipleMongosesIfSharded(required: useMultipleShardRouters);
+            TestEnvironment.RequireServer().MultipleMongosesIfSharded(required: useMultipleShardRouters);
 
-            return DriverTestConfiguration.CreateMongoClient(
+            return (useMultipleShardRouters ? TestEnvironmentWithMultipleShardRouters : TestEnvironment).CreateMongoClient(
                 settings =>
                 {
                     settings.HeartbeatInterval = TimeSpan.FromMilliseconds(5); // the default value for spec tests
@@ -483,8 +501,7 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
                         settings.ClusterConfigurator = c => c.Subscribe(eventCapturer);
                     }
                     settings.LoggingSettings = LoggingSettings;
-                },
-                useMultipleShardRouters);
+                });
         }
 
         protected virtual List<object> ExtractEventsForAsserting(EventCapturer eventCapturer)
@@ -518,7 +535,7 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
             string collectionName,
             Action<BsonDocument, BsonDocument> prepareExpectedResult)
         {
-            var database = DriverTestConfiguration.Client.GetDatabase(databaseName).WithReadConcern(ReadConcern.Default);
+            var database = TestEnvironment.Client.GetDatabase(databaseName).WithReadConcern(ReadConcern.Default);
             var collection = database.GetCollection<BsonDocument>(collectionName);
             var actualDocuments = collection.Find("{}").ToList();
             if (prepareExpectedResult != null)

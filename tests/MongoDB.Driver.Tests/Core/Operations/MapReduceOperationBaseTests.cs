@@ -24,6 +24,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class MapReduceOperationBaseTests : OperationTestBase
     {
+        public MapReduceOperationBaseTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         // fields
         private readonly BsonJavaScript _mapFunction = "map";
         private readonly BsonJavaScript _reduceFunction = "reduce";
