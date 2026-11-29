@@ -75,7 +75,14 @@ namespace MongoDB.Driver.Core.Logging
 
             if (isLoggingEnabled)
             {
-                logger.Verify(l => l.Log(LogLevel.Debug, It.IsAny<EventId>(), It.IsNotNull<object>(), null, It.IsNotNull<Func<object, Exception, string>>()), Times.Once);
+                // the TState type argument of ILogger.Log depends on the Microsoft.Extensions.Logging.Abstractions version
+                var logInvocations = logger.Invocations.Where(i => i.Method.Name == nameof(ILogger.Log)).ToList();
+                logInvocations.Should().ContainSingle();
+                var arguments = logInvocations[0].Arguments;
+                arguments[0].Should().Be(LogLevel.Debug);
+                arguments[2].Should().NotBeNull();
+                arguments[3].Should().BeNull();
+                arguments[4].Should().NotBeNull();
             }
 
             eventLogger.IsEventTracked<TEvent>().Should().Be(isLoggingEnabled || isHandlerRegistered);
