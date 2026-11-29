@@ -25,6 +25,7 @@ using System.Threading.Tasks;
 using Docker.DotNet.Models;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
+using MongoDB.Bson;
 
 namespace MongoDB.Driver.TestHelpers.Containers
 {
@@ -272,8 +273,47 @@ namespace MongoDB.Driver.TestHelpers.Containers
             _containers.Add(container);
             await container.StartAsync(cancellationToken).ConfigureAwait(false);
 
-            // the frontends are published by the owner of the network namespace, so they can be probed from here
-            await WaitUntilAsync(() => Task.FromResult(frontendPorts.All(IsPortOpen)), "the load balancer frontends to accept connections", cancellationToken).ConfigureAwait(false);
+            // A published port accepts connections before the load balancer listens on it and before its backends
+            // are up, so only a command that went through every frontend proves that the deployment is usable.
+            await WaitUntilAsync(
+                async () =>
+                {
+                    foreach (var frontendPort in frontendPorts)
+                    {
+                        if (!await CanPingAsync($"mongodb://localhost:{frontendPort}/?loadBalanced=true", cancellationToken).ConfigureAwait(false))
+                        {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                },
+                "the load balancer frontends to route commands",
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        private static async Task<bool> CanPingAsync(string url, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var settings = MongoClientSettings.FromConnectionString(url);
+                // the probe must not leave a cluster for a deployment that is about to go away in the cluster registry
+                settings.ClusterSource = DisposingClusterSource.Instance;
+                using (var client = new MongoClient(settings))
+                {
+                    await client.GetDatabase("admin").RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+
+                return true;
+            }
+            catch (MongoException)
+            {
+                return false;
+            }
+            catch (TimeoutException)
+            {
+                return false;
+            }
         }
 
         private async Task<IContainer> StartMongoProcessAsync(CancellationToken cancellationToken, params string[] command)
@@ -376,22 +416,6 @@ namespace MongoDB.Driver.TestHelpers.Containers
                 foreach (var listener in listeners)
                 {
                     listener.Stop();
-                }
-            }
-        }
-
-        private static bool IsPortOpen(int port)
-        {
-            using (var client = new TcpClient())
-            {
-                try
-                {
-                    client.Connect(IPAddress.Loopback, port);
-                    return true;
-                }
-                catch (SocketException)
-                {
-                    return false;
                 }
             }
         }
