@@ -18,14 +18,14 @@ using System.Collections.Concurrent;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using MongoDB.Driver.Authentication.AWS;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Servers;
+using MongoDB.Driver.Encryption;
 using MongoDB.Driver.TestHelpers.Containers;
-using MongoDB.Driver.Tests;
 using Xunit;
 using Xunit.Sdk;
 
@@ -66,9 +66,9 @@ namespace MongoDB.Driver
 
         public Task InitializeAsync()
         {
-            // Transitional: the static constructor registers the AWS authentication and auto encryption extensions,
-            // which can only be registered once per process.
-            RuntimeHelpers.RunClassConstructor(typeof(DriverTestConfiguration).TypeHandle);
+            // the extensions can only be registered once per process, and this fixture exists once per test assembly
+            MongoClientSettings.Extensions.AddAWSAuthentication();
+            MongoClientSettings.Extensions.AddAutoEncryption();
 
             var environmentUrl = Environment.GetEnvironmentVariable("MONGODB_URI") ?? Environment.GetEnvironmentVariable("MONGO_URI");
             if (!string.IsNullOrEmpty(environmentUrl))

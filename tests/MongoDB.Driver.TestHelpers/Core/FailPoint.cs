@@ -61,12 +61,12 @@ namespace MongoDB.Driver.Core.TestHelpers
             return Configure(environment, name, args, withAsync);
         }
 
-        public static FailPoint Configure(BsonDocument command, bool? withAsync = null, IClusterInternal cluster = null) =>
+        public static FailPoint Configure(BsonDocument command, bool? withAsync, IClusterInternal cluster) =>
             Configure(WritableServerSelector.Instance, command, withAsync, cluster);
 
-        public static FailPoint Configure(IServerSelector serverSelector, BsonDocument command, bool? withAsync = null, IClusterInternal cluster = null)
+        public static FailPoint Configure(IServerSelector serverSelector, BsonDocument command, bool? withAsync, IClusterInternal cluster)
         {
-            cluster ??= DriverTestConfiguration.Client.GetClusterInternal();
+            Ensure.IsNotNull(cluster, nameof(cluster));
             DriverTestEnvironment.WaitForAllServersToBeConnected(cluster);
             using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var server = cluster.SelectServer(operationContext, serverSelector);
@@ -87,20 +87,6 @@ namespace MongoDB.Driver.Core.TestHelpers
                 try { failpoint.Dispose(); } catch { }
                 throw;
             }
-        }
-
-        public static FailPoint Configure(string name, BsonDocument args, bool? withAsync = null)
-        {
-            Ensure.IsNotNull(name, nameof(name));
-            Ensure.IsNotNull(args, nameof(args));
-            var command = new BsonDocument("configureFailPoint", name).Merge(args, overwriteExistingElements: false);
-            return Configure(command, withAsync);
-        }
-
-        public static FailPoint ConfigureAlwaysOn(string name, bool? withAsync = null)
-        {
-            var args = new BsonDocument("mode", "alwaysOn");
-            return Configure(name, args, withAsync);
         }
 
         public static string DecorateApplicationName(string applicationName, bool async) => $"{applicationName}{ApplicationNameTestableSuffix}{async}";
