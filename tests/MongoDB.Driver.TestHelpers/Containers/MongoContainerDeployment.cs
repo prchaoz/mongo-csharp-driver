@@ -283,9 +283,11 @@ namespace MongoDB.Driver.TestHelpers.Containers
             if (command[0] == "mongod")
             {
                 // By default every mongod sizes its cache from the memory of the whole Docker host, so the members of
-                // a deployment together overcommit a small Docker VM and the kernel kills one of them.
+                // a deployment together overcommit a small Docker VM and the kernel kills one of them. The default cap
+                // is safe for a 2 GB VM, but too small for the largest transactions of the suite (bulk writes of
+                // documents close to maxBsonObjectSize fail with "transaction is too large"), so it can be raised.
                 fullCommand.Add("--wiredTigerCacheSizeGB");
-                fullCommand.Add("0.25");
+                fullCommand.Add(Environment.GetEnvironmentVariable("MONGODB_CONTAINER_CACHE_SIZE_GB") ?? "0.25");
             }
             var port = int.Parse(command[Array.IndexOf(command, "--port") + 1]);
 
