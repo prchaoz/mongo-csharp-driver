@@ -15,6 +15,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -30,20 +31,25 @@ namespace MongoDB.Driver.Tests
 {
     public class AggregateFluentBucketTests : Linq3IntegrationTest
     {
+        public AggregateFluentBucketTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
+        public override async Task InitializeAsync()
+        {
+            await base.InitializeAsync();
+            var databaseNamespace = ServerFixture.DatabaseNamespace;
+            __database = TestEnvironment.Client.GetDatabase(databaseNamespace.DatabaseName);
+            __collectionName = "bucket";
+            __ensureTestData ??= new Lazy<bool>(CreateTestData);
+        }
+
         #region static
         // private static fields
         private static string __collectionName;
         private static IMongoDatabase __database;
         private static Lazy<bool> __ensureTestData;
-
-        // static constructor
-        static AggregateFluentBucketTests()
-        {
-            var databaseNamespace = DriverTestConfiguration.DatabaseNamespace;
-            __database = DriverTestConfiguration.Client.GetDatabase(databaseNamespace.DatabaseName);
-            __collectionName = "bucket";
-            __ensureTestData = new Lazy<bool>(CreateTestData);
-        }
 
         // private static methods
         private static bool CreateTestData()
@@ -89,7 +95,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Bucket_should_return_expected_result()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var collection = __database.GetCollection<BsonDocument>(__collectionName);
             var subject = collection.Aggregate();
@@ -126,7 +132,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Bucket_with_output_should_return_expected_result()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var collection = __database.GetCollection<BsonDocument>(__collectionName);
             var subject = collection.Aggregate();
@@ -163,7 +169,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Bucket_typed_should_return_expected_result()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var collection = __database.GetCollection<Exhibit>(__collectionName);
             var subject = collection.Aggregate();
@@ -205,7 +211,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Bucket_typed_with_output_should_return_expected_result()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var collection = GetCollection<Exhibit>(__collectionName);
             var subject = collection.Aggregate();

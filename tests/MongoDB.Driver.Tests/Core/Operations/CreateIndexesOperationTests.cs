@@ -31,6 +31,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class CreateIndexesOperationTests : OperationTestBase
     {
+        public CreateIndexesOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void constructor_should_initialize_subject()
         {
@@ -280,11 +285,11 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_throw_when_maxTime_is_exceeded(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) };
             var subject = new CreateIndexesOperation(_collectionNamespace, requests, _messageEncoderSettings) { MaxTime = TimeSpan.FromSeconds(9001) };
 
-            using (var failPoint = FailPoint.ConfigureAlwaysOn(FailPointName.MaxTimeAlwaysTimeout))
+            using (var failPoint = FailPoint.ConfigureAlwaysOn(TestEnvironment, FailPointName.MaxTimeAlwaysTimeout))
             {
                 using var session = OperationTestHelper.CreateSession();
                 using var operationContext = new OperationContext(session);
@@ -301,7 +306,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) { Background = true } };
             var subject = new CreateIndexesOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -319,7 +324,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(1, "majority", "votingMembers")] object commitQuorumCase,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded).Supports(Feature.CreateIndexCommitQuorum);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded).Supports(Feature.CreateIndexCommitQuorum);
             DropCollection();
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) };
             CreateIndexCommitQuorum commitQuorum;
@@ -354,7 +359,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) };
             var subject = new CreateIndexesOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -371,7 +376,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[]
             {
@@ -392,7 +397,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) { PartialFilterExpression = new BsonDocument("x", new BsonDocument("$gt", 0)) } };
             var subject = new CreateIndexesOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -410,7 +415,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) { Sparse = true } };
             var subject = new CreateIndexesOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -430,7 +435,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var collation = new Collation(locale);
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) { Collation = collation } };
@@ -449,7 +454,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var expireAfter = TimeSpan.FromSeconds(1);
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) { ExpireAfter = expireAfter } };
@@ -468,7 +473,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(null, false, true)] bool? hidden,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Supports(Feature.HiddenIndex);
+            TestEnvironment.RequireServer().Supports(Feature.HiddenIndex);
             DropCollection();
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) { Hidden = hidden } };
             var subject = new CreateIndexesOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -493,7 +498,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) { Unique = true } };
             var subject = new CreateIndexesOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -511,7 +516,7 @@ namespace MongoDB.Driver.Core.Operations
            [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterType(ClusterType.ReplicaSet);
             DropCollection();
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) };
             var subject = new CreateIndexesOperation(_collectionNamespace, requests, _messageEncoderSettings)
@@ -529,7 +534,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) };
             var subject = new CreateIndexesOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -541,7 +546,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[] { new CreateIndexRequest(new BsonDocument("x", 1)) };
             var subject = new CreateIndexesOperation(_collectionNamespace, requests, _messageEncoderSettings);

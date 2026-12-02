@@ -21,6 +21,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-3922.
     public class ChainedSelectProjectionStagesTests : Linq3IntegrationTest
     {
+        public ChainedSelectProjectionStagesTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Select_with_anonymous_class_should_work()
         {

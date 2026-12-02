@@ -24,6 +24,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     public class MemberInitExpressionToAggregationExpressionTranslatorTests : Linq3IntegrationTest
     {
+        public MemberInitExpressionToAggregationExpressionTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Should_project_class_via_parameterless_constructor()
         {

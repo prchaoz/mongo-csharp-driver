@@ -35,7 +35,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Where_with_constant_limit_should_work()
         {
-            RequireServer.Check().Supports(Feature.FilterLimit);
+            TestEnvironment.RequireServer().Supports(Feature.FilterLimit);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -52,7 +52,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Where_with_limit_computed_server_side_should_work()
         {
-            RequireServer.Check().Supports(Feature.FilterLimit);
+            TestEnvironment.RequireServer().Supports(Feature.FilterLimit);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()

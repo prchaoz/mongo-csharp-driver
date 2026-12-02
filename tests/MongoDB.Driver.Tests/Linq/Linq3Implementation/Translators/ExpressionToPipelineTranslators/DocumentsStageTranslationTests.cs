@@ -29,10 +29,15 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4339.
     public class DocumentsStageTranslationTests : Linq3IntegrationTest
     {
+        public DocumentsStageTranslationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Documents_should_work()
         {
-            RequireServer.Check().Supports(Feature.DocumentsStage);
+            TestEnvironment.RequireServer().Supports(Feature.DocumentsStage);
             var database = GetDatabase();
             var documents = new[] { new C { X = 1 }, new C { X = 2 }, new C { X = 3 } };
 
@@ -77,7 +82,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Documents_with_documentSerializer_should_work()
         {
-            RequireServer.Check().Supports(Feature.DocumentsStage);
+            TestEnvironment.RequireServer().Supports(Feature.DocumentsStage);
             var database = GetDatabase();
             var documents = new[] { new C { X = 1 }, new C { X = 2 }, new C { X = 3 } };
             var documentSerializer = new CSerializer();

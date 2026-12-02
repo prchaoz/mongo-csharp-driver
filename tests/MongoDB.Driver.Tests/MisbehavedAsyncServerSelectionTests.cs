@@ -30,18 +30,33 @@ namespace MongoDB.Driver.Tests
 {
     // Regression test for CSHARP-2564.
     [Trait("Category", "Integration")]
-    public class MisbehavedAsyncServerSelectionTests
+    public class MisbehavedAsyncServerSelectionTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public MisbehavedAsyncServerSelectionTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public async Task Misbehaved_async_method_should_not_deadlock_server_selection()
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            _environment.RequireServer().ClusterType(ClusterType.ReplicaSet);
 
             // note: the code below deadlocks because await StartSessionAsync continues when UpdateClusterDescription in Cluster called TrySetResult after finding the secondary
             // but then the sync call to RunCommand blocks waiting for a primary and the call to TrySetResult never returns
             // which in turn prevents SDAM from unwinding back to process the next queued heartbeat event so the primary is never found
 
-            var primary = CoreTestConfiguration.ClusterWithConnectedPrimary.Description.Servers.Where(s => s.Type == ServerType.ReplicaSetPrimary).Single();
+            var primary = _environment.ClusterWithConnectedPrimary.Description.Servers.Where(s => s.Type == ServerType.ReplicaSetPrimary).Single();
             void clusterConfigurator(ClusterBuilder builder)
             {
                 builder.Subscribe((ServerHeartbeatSucceededEvent heartbeatEvent) =>
@@ -54,7 +69,7 @@ namespace MongoDB.Driver.Tests
                 });
             }
 
-            using (var client = DriverTestConfiguration.CreateMongoClient(clusterConfigurator))
+            using (var client = _environment.CreateMongoClient(clusterConfigurator))
             {
                 using (var session = await client.StartSessionAsync().ConfigureAwait(false))
                 {

@@ -14,14 +14,30 @@
  */
 
 using System.Linq;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionToPipelineTranslators
 {
     // Regression test for CSHARP-2071.
     [Trait("Category", "Integration")]
-    public class SelectAndGroupByStageTranslationTests
+    public class SelectAndGroupByStageTranslationTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public SelectAndGroupByStageTranslationTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void Select_with_anonymous_type_followed_by_Where_and_Select_should_work()
         {
@@ -80,7 +96,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 
         private IMongoCollection<C> CreateCollection()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             return database.GetCollection<C>("test");
         }

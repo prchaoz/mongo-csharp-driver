@@ -32,11 +32,20 @@ namespace MongoDB.Driver.Core.Connections
     [Trait("Category", "Integration")]
     public class TcpStreamFactoryTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public TcpStreamFactoryTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Theory]
         [ParameterAttributeData]
         public async Task Connect_should_dispose_socket_if_socket_fails([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer();
 
             var subject = new TcpStreamFactory();
             var endpoint = new DnsEndPoint("test", 80); // not existed endpoint which will fail when we call socket.Connect
@@ -114,12 +123,13 @@ namespace MongoDB.Driver.Core.Connections
         [ParameterAttributeData]
         public async Task CreateStream_should_call_the_socketConfigurator([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer();
             var socketConfiguratorWasCalled = false;
             Action<Socket> socketConfigurator = s => socketConfiguratorWasCalled = true;
             var settings = new TcpStreamSettings(socketConfigurator: socketConfigurator);
             var subject = new TcpStreamFactory(settings);
-            var endPoint = CoreTestConfiguration.ConnectionString.Hosts[0];
+            var endPoint = _environment.ConnectionString.Hosts[0];
 
             if (async)
             {
@@ -137,9 +147,10 @@ namespace MongoDB.Driver.Core.Connections
         [ParameterAttributeData]
         public async Task CreateStream_should_connect_to_a_running_server_and_return_a_non_null_stream([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer();
             var subject = new TcpStreamFactory();
-            var endPoint = CoreTestConfiguration.ConnectionString.Hosts[0];
+            var endPoint = _environment.ConnectionString.Hosts[0];
 
             Stream stream;
             if (async)
@@ -158,11 +169,12 @@ namespace MongoDB.Driver.Core.Connections
         [ParameterAttributeData]
         public async Task SocketConfigurator_can_be_used_to_set_keepAlive([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer();
             Action<Socket> socketConfigurator = s => s.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
             var settings = new TcpStreamSettings(socketConfigurator: socketConfigurator);
             var subject = new TcpStreamFactory(settings);
-            var endPoint = CoreTestConfiguration.ConnectionString.Hosts[0];
+            var endPoint = _environment.ConnectionString.Hosts[0];
 
             Stream stream;
             if (async)

@@ -24,26 +24,37 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Samples
 {
     [Trait("Category", "Integration")]
-    public class AggregationSample
+    public class AggregationSample : IAsyncLifetime
     {
         private static IMongoCollection<ZipEntry> __collection;
         private static bool __oneTimeSetupHasRun = false;
         private static object __oneTimeSetupLock = new object();
 
-        public AggregationSample()
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AggregationSample(MongoServerFixture fixture)
         {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
             lock (__oneTimeSetupLock)
             {
                 __oneTimeSetupHasRun = __oneTimeSetupHasRun || OneTimeSetup();
             }
         }
 
+        public Task DisposeAsync() => Task.CompletedTask;
+
         public bool OneTimeSetup()
         {
-            var client = DriverTestConfiguration.Client;
-            var db = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            db.DropCollection(DriverTestConfiguration.CollectionNamespace.CollectionName);
-            __collection = db.GetCollection<ZipEntry>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var client = _environment.Client;
+            var db = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            db.DropCollection(_fixture.CollectionNamespace.CollectionName);
+            __collection = db.GetCollection<ZipEntry>(_fixture.CollectionNamespace.CollectionName);
 
             // This is a subset of the data from the mongodb docs zip code aggregation examples
             __collection.InsertMany(new[]
@@ -99,7 +110,7 @@ namespace MongoDB.Driver.Tests.Samples
         [Fact]
         public void States_with_pops_over_20000_queryable_syntax()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase(__collection.CollectionNamespace.DatabaseNamespace.DatabaseName);
             var collection = database.GetCollection<ZipEntry>(__collection.CollectionNamespace.CollectionName);
 
@@ -236,7 +247,7 @@ namespace MongoDB.Driver.Tests.Samples
 
         private IMongoCollection<ZipEntry> GetCollection()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase(__collection.Database.DatabaseNamespace.DatabaseName);
             return database.GetCollection<ZipEntry>(__collection.CollectionNamespace.CollectionName);
         }

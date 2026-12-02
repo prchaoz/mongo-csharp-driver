@@ -28,6 +28,11 @@ namespace MongoDB.Driver.Tests
     // Regression test for CSHARP-1950.
     public class StringInFilterDefinitionBuilderTests : Linq3IntegrationTest
     {
+        public StringInFilterDefinitionBuilderTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void StringIn_with_field_name_and_no_arguments_should_work()
         {

@@ -14,6 +14,7 @@
  */
 
 using System.Linq;
+using System.Threading.Tasks;
 using MongoDB.Driver.Tests.Linq.Linq3Implementation;
 using Xunit;
 
@@ -21,8 +22,23 @@ namespace MongoDB.Driver.Tests.Linq.Integration;
 
 [Trait("Category", "Integration")]
 // Regression test for CSHARP-2708.
-public class IsNullOrEmptyAndNullCoalescingTests
+public class IsNullOrEmptyAndNullCoalescingTests : IAsyncLifetime
 {
+    private readonly MongoServerFixture _fixture;
+    private DriverTestEnvironment _environment;
+
+    public IsNullOrEmptyAndNullCoalescingTests(MongoServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    public async Task InitializeAsync()
+    {
+        _environment = await _fixture.GetEnvironmentAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
     [Fact]
     public void IsNullOrEmpty_in_aggregate_match_should_work()
     {
@@ -121,7 +137,7 @@ public class IsNullOrEmptyAndNullCoalescingTests
 
     private IMongoCollection<C> GetCollection()
     {
-        var client = DriverTestConfiguration.Client;
+        var client = _environment.Client;
         var database = client.GetDatabase("foo");
         return database.GetCollection<C>("foo");
     }

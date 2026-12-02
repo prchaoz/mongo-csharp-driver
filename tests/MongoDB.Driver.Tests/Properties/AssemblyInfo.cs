@@ -14,6 +14,7 @@
  */
 
 using System.Runtime.InteropServices;
+using MongoDB.Driver;
 using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 
@@ -22,3 +23,5 @@ using Xunit;
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 [assembly: TestFramework(XunitExtensionsConstants.TimeoutEnforcingXunitFramework, XunitExtensionsConstants.TimeoutEnforcingFrameworkAssembly)]
+
+[assembly: AssemblyFixture(typeof(MongoServerFixture))]

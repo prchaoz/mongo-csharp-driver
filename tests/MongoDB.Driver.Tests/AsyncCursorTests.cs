@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using FluentAssertions.Common;
 using MongoDB.Bson;
@@ -31,18 +32,33 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class AsyncCursorTests
+    public class AsyncCursorTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AsyncCursorTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         //public methods
         [Theory]
         [ParameterAttributeData]
         public void Cursor_should_not_throw_exception_after_double_close([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             string testCollectionName = "test";
             string testDatabaseName = "test";
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             DropCollection(client, testDatabaseName, testCollectionName);
             var collection = client.GetDatabase(testDatabaseName).GetCollection<BsonDocument>(testCollectionName);
             collection.InsertOne(new BsonDocument("key", "value1"));
@@ -64,9 +80,9 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void KillCursor_should_actually_work()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             var eventCapturer = new EventCapturer().Capture<CommandSucceededEvent>(x => x.CommandName.Equals("killCursors"));
-            using (var client = DriverTestConfiguration.CreateMongoClient(eventCapturer))
+            using (var client = _environment.CreateMongoClient(eventCapturer))
             {
                 IAsyncCursor<BsonDocument> cursor;
                 var database = client.GetDatabase("test");
@@ -95,12 +111,12 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Tailable_cursor_should_be_able_to_be_cancelled_from_a_different_thread_with_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             string testCollectionName = "test";
             string testDatabaseName = "test";
 
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase(testDatabaseName);
             var collection = database.GetCollection<BsonDocument>(testCollectionName);
 

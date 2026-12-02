@@ -38,7 +38,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Sort_on_a_field_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var queryable = collection
                 .AsQueryable()
@@ -55,7 +55,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Sort_on_a_subfield_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var queryable = collection
                 .AsQueryable()
@@ -72,7 +72,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Sort_on_multiple_fields_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var queryable = collection
                 .AsQueryable()
@@ -89,7 +89,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Sort_an_array_of_integers_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var queryable = collection
                 .AsQueryable()
@@ -106,7 +106,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Sort_on_mixed_type_fields_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var queryable = collection
                 .AsQueryable()
@@ -153,7 +153,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         public void OrderBy_on_entire_object_followed_by_ThenBy_should_throw(
             [Values(false, true)] bool enableClientSideProjections)
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var translationOptions = new ExpressionTranslationOptions { EnableClientSideProjections = enableClientSideProjections };
 
@@ -184,7 +184,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         public void OrderByDescending_on_entire_object_followed_by_ThenBy_should_throw(
             [Values(false, true)] bool enableClientSideProjections)
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var translationOptions = new ExpressionTranslationOptions { EnableClientSideProjections = enableClientSideProjections };
 
@@ -215,7 +215,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         public void ThenBy_on_entire_object_should_throw(
             [Values(false, true)] bool enableClientSideProjections)
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var translationOptions = new ExpressionTranslationOptions { EnableClientSideProjections = enableClientSideProjections };
 
@@ -245,7 +245,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         public void ThenByDescending_on_entire_object_should_throw(
             [Values(false, true)] bool enableClientSideProjections)
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var translationOptions = new ExpressionTranslationOptions { EnableClientSideProjections = enableClientSideProjections };
 
@@ -273,7 +273,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Client_side_ThenBy_should_throw()
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var queryable = collection
                 .AsQueryable()
@@ -290,7 +290,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Client_side_ThenByDescending_should_throw()
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var queryable = collection
                 .AsQueryable()
@@ -307,7 +307,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void IOrderedEnumerableSerializer_Serialize_should_work()
         {
-            RequireServer.Check().Supports(Feature.SortArrayOperator);
+            TestEnvironment.RequireServer().Supports(Feature.SortArrayOperator);
             var collection = Fixture.Collection;
             var queryable = collection
                 .AsQueryable()

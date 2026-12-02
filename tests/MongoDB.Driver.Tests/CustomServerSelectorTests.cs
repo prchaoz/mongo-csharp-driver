@@ -14,6 +14,7 @@
  */
 
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core;
@@ -28,11 +29,22 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class CustomServerSelectorTests : LoggableTestClass
+    public class CustomServerSelectorTests : LoggableTestClass, IAsyncLifetime
     {
-        public CustomServerSelectorTests(ITestOutputHelper output) : base(output)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public CustomServerSelectorTests(MongoServerFixture fixture, ITestOutputHelper output) : base(output)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         [Fact]
         public void Should_call_custom_server_selector()
@@ -41,7 +53,7 @@ namespace MongoDB.Driver.Tests
                 .Capture<ClusterSelectingServerEvent>()
                 .Capture<ClusterSelectedServerEvent>();
             var customServerSelector = new CustomServerSelector();
-            using (var client = DriverTestConfiguration.CreateMongoClient(
+            using (var client = _environment.CreateMongoClient(
                 clientSettings =>
                 {
                     clientSettings.ClusterConfigurator =
@@ -54,8 +66,8 @@ namespace MongoDB.Driver.Tests
                 }))
             {
                 var collection = client
-                    .GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                    .GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .WithReadPreference(ReadPreference.Nearest);
 
                 customServerSelector.CustomSelectorWasCalled = false;

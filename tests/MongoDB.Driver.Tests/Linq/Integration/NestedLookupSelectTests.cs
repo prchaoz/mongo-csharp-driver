@@ -15,6 +15,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Tests.Linq.Linq3Implementation;
@@ -24,12 +25,27 @@ namespace MongoDB.Driver.Tests.Linq.Integration;
 
 [Trait("Category", "Integration")]
 // Regression test for CSHARP-2723.
-public class NestedLookupSelectTests
+public class NestedLookupSelectTests : IAsyncLifetime
 {
+    private readonly MongoServerFixture _fixture;
+    private DriverTestEnvironment _environment;
+
+    public NestedLookupSelectTests(MongoServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    public async Task InitializeAsync()
+    {
+        _environment = await _fixture.GetEnvironmentAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
     [Fact]
     public void Nested_Select_should_work()
     {
-        var client = DriverTestConfiguration.Client;
+        var client = _environment.Client;
         var database = client.GetDatabase("foo");
         var parents = database.GetCollection<Parent>("parents");
         var children = database.GetCollection<Child>("children");

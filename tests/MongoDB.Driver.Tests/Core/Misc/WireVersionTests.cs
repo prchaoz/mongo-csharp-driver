@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
@@ -23,13 +24,22 @@ namespace MongoDB.Driver.Core.Tests.Core.Misc
 {
     public class WireVersionTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public WireVersionTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         [Trait("Category", "Integration")]
-        public void Server_maxWireVersion_should_be_in_supported_range()
+        public async Task Server_maxWireVersion_should_be_in_supported_range()
         {
-            RequireServer.Check().StableServer(stable: true);
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer().StableServer(stable: true);
 
-            var serverMaxWireVersion = CoreTestConfiguration.MaxWireVersion;
+            var serverMaxWireVersion = _environment.MaxWireVersion;
 
             var isOverlapped = WireVersion.SupportedWireVersionRange.Overlaps(new Range<int>(serverMaxWireVersion, serverMaxWireVersion));
 

@@ -16,6 +16,7 @@
 using System;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Threading.Tasks;
 using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 
@@ -23,8 +24,23 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     [Trait("Category", "Integration")]
     // Regression test for CSHARP-2422.
-    public class WhereWithDynamicPredicateTests
+    public class WhereWithDynamicPredicateTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public WhereWithDynamicPredicateTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void Where_with_lambda_should_work()
         {
@@ -62,7 +78,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 
         private IMongoCollection<C> GetCollection()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             return database.GetCollection<C>("test");
         }

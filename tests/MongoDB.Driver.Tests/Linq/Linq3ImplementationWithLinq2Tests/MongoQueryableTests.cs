@@ -31,6 +31,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
 {
     public class MongoQueryableTests : IntegrationTestBase
     {
+        public MongoQueryableTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void All_with_predicate()
         {
@@ -306,7 +311,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Distinct_document_followed_by_where()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .Distinct()
                 .Where(x => x.A == "Awesome");
@@ -321,7 +326,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Distinct_document_preceded_by_select_where()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .Select(x => new { x.A, x.B })
                 .Where(x => x.A == "Awesome")
@@ -338,7 +343,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Distinct_document_preceded_by_where_select()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .Where(x => x.A == "Awesome")
                 .Select(x => new { x.A, x.B })
@@ -355,7 +360,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Distinct_field_preceded_by_where_select()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .Where(x => x.A == "Awesome")
                 .Select(x => x.A)
@@ -372,7 +377,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Distinct_field_preceded_by_select_where()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .Select(x => x.A)
                 .Where(x => x == "Awesome")
@@ -666,7 +671,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void GroupJoin_method()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .GroupJoin(
                     CreateOtherQuery(),
@@ -684,7 +689,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void GroupJoinForeignField_method()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .GroupJoin(
                     CreateOtherQuery(),
@@ -702,7 +707,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void GroupJoin_syntax()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = from p in CreateQuery()
                         join o in CreateOtherQuery() on p.Id equals o.Id into joined
                         select new { A = p.A, SumCEF = joined.Sum(x => x.CEF) };
@@ -717,7 +722,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void GroupJoin_syntax_with_a_transparent_identifier()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = from p in CreateQuery()
                         join o in CreateOtherQuery() on p.Id equals o.Id into joined
                         orderby p.B
@@ -735,7 +740,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void GroupJoin_syntax_with_select_many()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var otherCollection = __otherCollection.AsQueryable();
             var query = from p in CreateQuery()
                         join o in otherCollection on p.Id equals o.Id into joined
@@ -754,7 +759,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void GroupJoin_syntax_with_select_many_and_DefaultIfEmpty()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var otherCollection = __otherCollection.AsQueryable();
             var query = from p in CreateQuery()
                         join o in otherCollection on p.Id equals o.Id into joined
@@ -773,7 +778,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Join_method()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .Join(
                     CreateOtherQuery(),
@@ -792,7 +797,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void JoinForeignField_method()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .Join(
                     CreateOtherQuery(),
@@ -811,7 +816,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Join_syntax()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = from p in CreateQuery()
                         join o in CreateOtherQuery() on p.Id equals o.Id
                         select new { A = p.A, CEF = o.CEF };
@@ -827,7 +832,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Join_syntax_with_a_transparent_identifier()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = from p in CreateQuery()
                         join o in CreateOtherQuery() on p.Id equals o.Id
                         orderby p.B, o.Id
@@ -1078,7 +1083,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Sample()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery().Sample(100);
 
             Assert(query,
@@ -1089,7 +1094,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Sample_after_another_function()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery().Select(x => x.A).Sample(100);
 
             Assert(query,
@@ -1119,7 +1124,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Select_method_computed_scalar_followed_by_distinct_followed_by_where()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .Select(x => x.A + " " + x.B)
                 .Distinct()
@@ -1149,7 +1154,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Select_method_with_predicated_any()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .Select(x => x.G.Any(g => g.D == "Don't"));
 
@@ -1271,7 +1276,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Select_method_array_index()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery().Select(x => x.M[0]);
 
             Assert(query,
@@ -1282,7 +1287,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Select_syntax_array_index()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = from x in CreateQuery()
                         select x.M[0];
 
@@ -1294,7 +1299,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Select_method_embedded_pipeline()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery().Select(x => x.M.First());
 
             Assert(query,
@@ -1305,7 +1310,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Select_method_computed_array()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = CreateQuery()
                 .Select(x => x.M.Select(i => i + 1));
 
@@ -1317,7 +1322,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void Select_syntax_computed_array()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var query = from x in CreateQuery()
                         select x.M.Select(i => i + 1);
 
@@ -1762,7 +1767,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void StandardDeviationPopulation()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = CreateQuery().Select(x => x.C.E.F).StandardDeviationPopulation();
 
@@ -1772,7 +1777,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void StandardDeviationPopulation_with_selector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = CreateQuery().StandardDeviationPopulation(x => x.C.E.F);
 
@@ -1782,7 +1787,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public async Task StandardDeviationPopulationAsync()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = await CreateQuery().Select(x => x.C.E.F).StandardDeviationPopulationAsync();
 
@@ -1792,7 +1797,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public async Task StandardDeviationPopulationAsync_with_selector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = await CreateQuery().StandardDeviationPopulationAsync(x => x.C.E.F);
 
@@ -1802,7 +1807,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void StandardDeviationSample()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = CreateQuery().Select(x => x.C.E.F).StandardDeviationSample();
 
@@ -1812,7 +1817,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void StandardDeviationSample_with_selector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = CreateQuery().StandardDeviationSample(x => x.C.E.F);
 
@@ -1822,7 +1827,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public async Task StandardDeviationSampleAsync()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = await CreateQuery().Select(x => x.C.E.F).StandardDeviationSampleAsync();
 
@@ -1832,7 +1837,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public async Task StandardDeviationSampleAsync_with_selector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = await CreateQuery().StandardDeviationSampleAsync(x => x.C.E.F);
 
@@ -1935,9 +1940,9 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         [Fact]
         public void AsQueryable_in_transaction()
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
 
-            using (var session = DriverTestConfiguration.Client.StartSession())
+            using (var session = TestEnvironment.Client.StartSession())
             {
                 session.StartTransaction();
                 try
@@ -1962,7 +1967,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
         private List<T> Assert<T>(IQueryable<T> queryable, int resultCount, params string[] expectedStages)
         {
             var provider = (MongoQueryProvider<Root>)queryable.Provider;
-            var translationOptions = DriverTestConfiguration.Client.Settings.TranslationOptions;
+            var translationOptions = TestEnvironment.Client.Settings.TranslationOptions;
             var executableQuery = ExpressionToExecutableQueryTranslator.Translate<Root, T>(provider, queryable.Expression, translationOptions);
 
             var stages = executableQuery.Pipeline.Ast.Stages.Select(s => s.Render());

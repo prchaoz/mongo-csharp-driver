@@ -34,7 +34,7 @@ namespace MongoDB.Driver.Tests.Encryption
 {
     [Trait("Category", "CSFLE")]
     [Trait("Category", "Integration")]
-    public class AutoEncryptionTests : LoggableTestClass
+    public class AutoEncryptionTests : LoggableTestClass, IAsyncLifetime
     {
         #region static
         private static readonly CollectionNamespace __keyVaultCollectionNamespace = CollectionNamespace.FromFullName("db.keyvault");
@@ -42,10 +42,21 @@ namespace MongoDB.Driver.Tests.Encryption
         #endregion
 
         // public constructors
-        public AutoEncryptionTests(ITestOutputHelper testOutputHelper)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AutoEncryptionTests(MongoServerFixture fixture, ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         [Theory]
         [ParameterAttributeData]
@@ -97,7 +108,7 @@ namespace MongoDB.Driver.Tests.Encryption
                     }
                     catch (Exception ex)
                     {
-                        if (CoreTestConfiguration.ShouldSkipMongocryptdTests_SERVER_106469())
+                        if (_environment.ShouldSkipMongocryptdTests_SERVER_106469())
                         {
                             ex.Should().BeOfType<MongoEncryptionException>();
                             return;
@@ -132,7 +143,7 @@ namespace MongoDB.Driver.Tests.Encryption
 
         private MongoClient GetClient(bool withAutoEncryption = false, Dictionary<string, object> extraOptions = null)
         {
-            var mongoClientSettings = DriverTestConfiguration.GetClientSettings();
+            var mongoClientSettings = _environment.GetClientSettings();
             var configurator = mongoClientSettings.ClusterConfigurator;  // ensure client is unique
             mongoClientSettings.ClusterConfigurator = b => { configurator?.Invoke(b); };
             mongoClientSettings.ClusterSource = DisposingClusterSource.Instance;
@@ -141,7 +152,7 @@ namespace MongoDB.Driver.Tests.Encryption
             {
                 extraOptions ??= [];
 
-                EncryptionTestHelper.ConfigureDefaultExtraOptions(extraOptions);
+                EncryptionTestHelper.ConfigureDefaultExtraOptions(_environment, extraOptions);
 
                 var kmsProviders = GetKmsProviders();
                 var autoEncryptionOptions = new AutoEncryptionOptions(

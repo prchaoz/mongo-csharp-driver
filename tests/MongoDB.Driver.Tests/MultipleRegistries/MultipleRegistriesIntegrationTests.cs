@@ -15,6 +15,7 @@
 
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -29,15 +30,30 @@ using static MongoDB.Driver.Tests.MultipleRegistriesTestHelpers;
 namespace MongoDB.Driver.Tests;
 
 [Trait("Category", "Integration")]
-public class MultipleRegistriesIntegrationTests
+public class MultipleRegistriesIntegrationTests : IAsyncLifetime
 {
+    private readonly MongoServerFixture _fixture;
+    private DriverTestEnvironment _environment;
+
+    public MultipleRegistriesIntegrationTests(MongoServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    public async Task InitializeAsync()
+    {
+        _environment = await _fixture.GetEnvironmentAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
     private readonly string _defaultObjectIdString = "6797b56bf5495bf53aa3078f";
     private readonly ObjectId _defaultId = ObjectId.Parse("6797b56bf5495bf53aa3078f");
 
     [Fact]
     public void Conventions_and_custom_id_generator_apply_per_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         customDomain.RegisterIdGenerator(typeof(ObjectId), new CustomObjectIdGenerator());
@@ -48,8 +64,8 @@ public class MultipleRegistriesIntegrationTests
             m => m.SetElementName(m.MemberName.ToLower()));
         customDomain.ConventionRegistry.Register("myPack", pack, t => t == typeof(Person));
 
-        var client = CreateClientWithDomain(customDomain);
-        var collection = GetTypedCollection<Person>(client);
+        var client = CreateClientWithDomain(_environment, customDomain);
+        var collection = GetTypedCollection<Person>(_environment, client);
         var untypedCollection = GetUntypedCollection(client);
 
         var person = new Person { Name = "Mario", Age = 24 };
@@ -63,12 +79,12 @@ public class MultipleRegistriesIntegrationTests
     [Fact]
     public void Deserialization_with_custom_domain_strips_suffix()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         // Insert with default domain — Name stored as-is.
         {
             var client = CreateDefaultClient();
-            var collection = GetTypedCollection<Person>(client);
+            var collection = GetTypedCollection<Person>(_environment, client);
             collection.InsertOne(new Person { Id = _defaultId, Name = "Mariotest", Age = 24 });
         }
 
@@ -77,8 +93,8 @@ public class MultipleRegistriesIntegrationTests
             var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
             customDomain.RegisterSerializer(new CustomStringSerializer());
 
-            var client = CreateClientWithDomain(customDomain, dropCollection: false);
-            var collection = GetTypedCollection<Person>(client);
+            var client = CreateClientWithDomain(_environment, customDomain, dropCollection: false);
+            var collection = GetTypedCollection<Person>(_environment, client);
 
             var retrievedTyped = collection.FindSync(FilterDefinition<Person>.Empty).ToList().Single();
             retrievedTyped.Name.Should().Be("Mario");
@@ -88,13 +104,13 @@ public class MultipleRegistriesIntegrationTests
     [Fact]
     public void Discriminators_via_BsonDiscriminator_attributes_use_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         customDomain.RegisterSerializer(new CustomStringSerializer());
 
-        var client = CreateClientWithDomain(customDomain);
-        var collection = GetTypedCollection<BasePersonAttribute>(client);
+        var client = CreateClientWithDomain(_environment, customDomain);
+        var collection = GetTypedCollection<BasePersonAttribute>(_environment, client);
         var untypedCollection = GetUntypedCollection(client);
 
         var bp1 = new DerivedPersonAttribute1 { Name = "Alice", Age = 30, ExtraField1 = "Field1" };
@@ -123,7 +139,7 @@ public class MultipleRegistriesIntegrationTests
     [Fact]
     public void Discriminators_via_class_map_registration_use_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
 
@@ -146,8 +162,8 @@ public class MultipleRegistriesIntegrationTests
             cm.MapMember(m => m.ExtraField2).SetSerializer(new CustomStringSerializer());
         });
 
-        var client = CreateClientWithDomain(customDomain);
-        var collection = GetTypedCollection<BasePerson>(client);
+        var client = CreateClientWithDomain(_environment, customDomain);
+        var collection = GetTypedCollection<BasePerson>(_environment, client);
         var untypedCollection = GetUntypedCollection(client);
 
         var bp1 = new DerivedPerson1 { Name = "Alice", Age = 30, ExtraField1 = "Field1" };
@@ -187,13 +203,13 @@ public class MultipleRegistriesIntegrationTests
     [Fact]
     public void GridFS_TFileId_serializer_is_resolved_through_bucket_domain_on_filter_render()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         customDomain.RegisterSerializer(new CustomStringSerializer());
 
         var client = CreateGridFSClientWithDomain(customDomain);
-        var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+        var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
         var bucket = new GridFSBucket<string>(database);
 
         bucket.UploadFromBytes("abc", "hello.txt", Encoding.UTF8.GetBytes("hi"));
@@ -208,13 +224,13 @@ public class MultipleRegistriesIntegrationTests
     [Fact]
     public void GridFS_TFileId_serializer_is_resolved_through_bucket_domain_on_upload()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         customDomain.RegisterSerializer(new CustomStringSerializer());
 
         var client = CreateGridFSClientWithDomain(customDomain);
-        var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+        var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
         var bucket = new GridFSBucket<string>(database);
 
         bucket.UploadFromBytes("abc", "hello.txt", Encoding.UTF8.GetBytes("hi"));
@@ -229,13 +245,13 @@ public class MultipleRegistriesIntegrationTests
     [Fact]
     public void Linq_AsQueryable_where_filter_uses_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         customDomain.RegisterSerializer(new CustomStringSerializer());
 
-        var client = CreateClientWithDomain(customDomain);
-        var collection = GetTypedCollection<Person>(client);
+        var client = CreateClientWithDomain(_environment, customDomain);
+        var collection = GetTypedCollection<Person>(_environment, client);
         var untypedCollection = GetUntypedCollection(client);
 
         var person = new Person { Id = _defaultId, Name = "Mario", Age = 24 };
@@ -255,7 +271,7 @@ public class MultipleRegistriesIntegrationTests
     [Fact]
     public void Linq_OfType_executes_under_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
 
@@ -271,8 +287,8 @@ public class MultipleRegistriesIntegrationTests
             cm.SetDiscriminator("dp1");
         });
 
-        var client = CreateClientWithDomain(customDomain);
-        var collection = GetTypedCollection<BasePerson>(client);
+        var client = CreateClientWithDomain(_environment, customDomain);
+        var collection = GetTypedCollection<BasePerson>(_environment, client);
         var bp1 = new DerivedPerson1 { Name = "Alice", Age = 30, ExtraField1 = "F1" };
         collection.InsertOne(bp1);
 
@@ -282,15 +298,15 @@ public class MultipleRegistriesIntegrationTests
         // Contrast: same query against a default-domain client misses the doc — the "dp1" discriminator
         // was registered only on the custom domain, so the default domain's OfType filter looks for
         // the auto-mapped discriminator "DerivedPerson1" instead and finds nothing.
-        var defaultClient = DriverTestConfiguration.CreateMongoClient();
-        var defaultCollection = GetTypedCollection<BasePerson>(defaultClient);
+        var defaultClient = _environment.CreateMongoClient();
+        var defaultCollection = GetTypedCollection<BasePerson>(_environment, defaultClient);
         defaultCollection.AsQueryable().OfType<DerivedPerson1>().ToList().Should().BeEmpty();
     }
 
     [Fact]
     public void Linq_StandardDeviationPopulation_executes_under_custom_domain()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         // Register a renaming convention only on the custom domain. If both write and LINQ paths
         // consult this domain, docs land with field "d" (lowercase) and StdDev finds them.
@@ -299,8 +315,8 @@ public class MultipleRegistriesIntegrationTests
         pack.AddMemberMapConvention("LowerCaseElementName", m => m.SetElementName(m.MemberName.ToLower()));
         customDomain.ConventionRegistry.Register("lowercase", pack, t => t == typeof(NumericModel));
 
-        var client = CreateClientWithDomain(customDomain);
-        var collection = GetTypedCollection<NumericModel>(client);
+        var client = CreateClientWithDomain(_environment, customDomain);
+        var collection = GetTypedCollection<NumericModel>(_environment, client);
         collection.InsertMany([
             new NumericModel { Id = ObjectId.GenerateNewId(), D = 1.0 },
             new NumericModel { Id = ObjectId.GenerateNewId(), D = 2.0 },
@@ -321,13 +337,13 @@ public class MultipleRegistriesIntegrationTests
     [InlineData("test2", "Mariotest2")]
     public void Serialization_with_custom_domain_appends_suffix(string suffix, string expectedName)
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         customDomain.RegisterSerializer(new CustomStringSerializer(suffix));
 
-        var client = CreateClientWithDomain(customDomain);
-        var collection = GetTypedCollection<Person>(client);
+        var client = CreateClientWithDomain(_environment, customDomain);
+        var collection = GetTypedCollection<Person>(_environment, client);
         var bsonCollection = GetUntypedCollection(client);
 
         var person = new Person { Id = _defaultId, Name = "Mario", Age = 24 };
@@ -344,10 +360,10 @@ public class MultipleRegistriesIntegrationTests
     [Fact]
     public void Serialization_with_default_domain_uses_default_serializers()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var client = CreateDefaultClient();
-        var collection = GetTypedCollection<Person>(client);
+        var collection = GetTypedCollection<Person>(_environment, client);
         var bsonCollection = GetUntypedCollection(client);
 
         var person = new Person { Id = _defaultId, Name = "Mario", Age = 24 };
@@ -361,19 +377,19 @@ public class MultipleRegistriesIntegrationTests
     [Fact]
     public void Two_domains_serialize_and_deserialize_independently()
     {
-        RequireServer.Check();
+        _environment.RequireServer();
 
         var objectId1 = ObjectId.GenerateNewId();
         var objectId2 = ObjectId.GenerateNewId();
 
         var client = CreateDefaultClient();
-        var collection = GetTypedCollection<Person>(client);
+        var collection = GetTypedCollection<Person>(_environment, client);
         var bsonCollection = GetUntypedCollection(client);
 
         var customDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
         customDomain.RegisterSerializer(new CustomStringSerializer("test1"));
-        var client2 = CreateClientWithDomain(customDomain);
-        var collection2 = GetTypedCollection<Person>(client2);
+        var client2 = CreateClientWithDomain(_environment, customDomain);
+        var collection2 = GetTypedCollection<Person>(_environment, client2);
         var bsonCollection2 = GetUntypedCollection(client2);
 
         collection.InsertOne(new Person { Id = objectId1, Name = "Mario", Age = 24 });
@@ -393,25 +409,25 @@ public class MultipleRegistriesIntegrationTests
 
     // Helpers
 
-    private static IMongoCollection<BsonDocument> GetUntypedCollection(IMongoClient client) =>
-        client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-            .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+    private IMongoCollection<BsonDocument> GetUntypedCollection(IMongoClient client) =>
+        client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+            .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
-    private static IMongoClient CreateDefaultClient(bool dropCollection = true)
+    private IMongoClient CreateDefaultClient(bool dropCollection = true)
     {
-        var client = DriverTestConfiguration.CreateMongoClient();
+        var client = _environment.CreateMongoClient();
         if (dropCollection)
         {
-            client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                .DropCollection(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                .DropCollection(_fixture.CollectionNamespace.CollectionName);
         }
         return client;
     }
 
-    private static IMongoClient CreateGridFSClientWithDomain(IBsonSerializationDomain domain)
+    private IMongoClient CreateGridFSClientWithDomain(IBsonSerializationDomain domain)
     {
-        var client = DriverTestConfiguration.CreateMongoClient(c => c.SerializationDomain = domain);
-        var db = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+        var client = _environment.CreateMongoClient(c => c.SerializationDomain = domain);
+        var db = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
         db.DropCollection("fs.files");
         db.DropCollection("fs.chunks");
         return client;

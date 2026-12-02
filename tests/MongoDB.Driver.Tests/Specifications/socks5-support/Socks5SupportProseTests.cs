@@ -30,9 +30,18 @@ namespace MongoDB.Driver.Tests.Specifications.socks5_support;
 
 [Trait("Category", "Integration")]
 [Trait("Category", "Socks5Proxy")]
-public class Socks5SupportProseTests(ITestOutputHelper testOutputHelper)
-    : LoggableTestClass(testOutputHelper)
+public class Socks5SupportProseTests(MongoServerFixture fixture, ITestOutputHelper testOutputHelper)
+    : LoggableTestClass(testOutputHelper), IAsyncLifetime
 {
+    private DriverTestEnvironment _environment;
+
+    public async Task InitializeAsync()
+    {
+        _environment = await fixture.GetEnvironmentAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
     public static IEnumerable<object[]> GetTestCombinations()
     {
         /* From the Socks5 Proxy Support Prose Tests:
@@ -80,7 +89,7 @@ public class Socks5SupportProseTests(ITestOutputHelper testOutputHelper)
     [MemberData(nameof(GetTestCombinations))]
     public async Task TestConnectionStrings(string id, string connectionString, bool expectedResult, bool useTls, bool async)
     {
-        RequireServer.Check().Tls(useTls);
+        _environment.RequireServer().Tls(useTls);
         RequireEnvironment.Check().EnvironmentVariable("SOCKS5_PROXY_SERVERS_ENABLED");
 
         var isMappedHost = connectionString.Contains("<mappedhost>");
@@ -97,7 +106,7 @@ public class Socks5SupportProseTests(ITestOutputHelper testOutputHelper)
         else
         {
             //Convert the hosts to a format that can be used in the connection string (host:port), and join them into a string.
-            actualHosts = CoreTestConfiguration.ConnectionString.Hosts.Select(h => h.GetHostAndPort()).ToList();
+            actualHosts = _environment.ConnectionString.Hosts.Select(h => h.GetHostAndPort()).ToList();
             var stringHosts = string.Join(",", actualHosts.Select(h => $"{h.Host}:{h.Port}"));
             connectionString = connectionString.Replace("<replicaset>", stringHosts);
         }

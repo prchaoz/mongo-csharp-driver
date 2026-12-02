@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Clusters;
@@ -33,6 +34,14 @@ namespace MongoDB.Driver.Tests.GridFS
 {
     public class GridFSBucketTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public GridFSBucketTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void constructor_should_initialize_instance()
         {
@@ -328,12 +337,13 @@ namespace MongoDB.Driver.Tests.GridFS
         [Theory]
         [ParameterAttributeData]
         [Trait("Category", "Integration")]
-        public void Drop_should_drop_the_files_and_chunks_collections(
+        public async Task Drop_should_drop_the_files_and_chunks_collections(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
-            var client = DriverTestConfiguration.Client;
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer();
+            var client = _environment.Client;
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
             var subject = new GridFSBucket(database);
             EnsureBucketExists(subject);
 
@@ -354,13 +364,14 @@ namespace MongoDB.Driver.Tests.GridFS
         [Theory]
         [ParameterAttributeData]
         [Trait("Category", "Integration")]
-        public void Drop_should_throw_when_a_write_concern_error_occurss(
+        public async Task Drop_should_throw_when_a_write_concern_error_occurss(
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
-            var client = DriverTestConfiguration.Client;
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer().ClusterType(ClusterType.ReplicaSet);
+            var client = _environment.Client;
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
             EnsureBucketExists(new GridFSBucket(database)); // with default WriteConcern
             var options = new GridFSBucketOptions { WriteConcern = new WriteConcern(9) };
             var subject = new GridFSBucket(database, options);
@@ -632,16 +643,17 @@ namespace MongoDB.Driver.Tests.GridFS
         [Theory]
         [ParameterAttributeData]
         [Trait("Category", "Integration")]
-        public void GridFS_should_work_with_strict_stable_api(
+        public async Task GridFS_should_work_with_strict_stable_api(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Supports(Feature.StableApi);
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer().Supports(Feature.StableApi);
 
-            var settings = DriverTestConfiguration.GetClientSettings();
+            var settings = _environment.GetClientSettings();
             settings.ServerApi = new ServerApi(ServerApiVersion.V1, strict: true, deprecationErrors: true);
 
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+            using var client = _environment.CreateMongoClient(settings);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
             var subject = new GridFSBucket<ObjectId>(database);
 
             if (async)

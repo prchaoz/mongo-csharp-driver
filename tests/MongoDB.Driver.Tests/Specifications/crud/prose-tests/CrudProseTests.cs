@@ -33,13 +33,24 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
 {
     [Trait("Category", "Integration")]
-    public class CrudProseTests : LoggableTestClass
+    public class CrudProseTests : LoggableTestClass, IAsyncLifetime
     {
         // public constructors
-        public CrudProseTests(ITestOutputHelper output) :
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public CrudProseTests(MongoServerFixture fixture, ITestOutputHelper output) :
             base(output)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         // public methods
         // https://github.com/mongodb/specifications/blob/7517681e6a3186cb7f3114314a9fe1bc3a747b9f/source/crud/tests/README.md?plain=1#L13
@@ -69,9 +80,9 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
 
             using (ConfigureFailPoint(failPointCommand))
             {
-                var client = DriverTestConfiguration.Client;
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var client = _environment.Client;
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
                 var exception = Record.Exception(() => collection.InsertOne(new BsonDocument()));
 
@@ -89,7 +100,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         [Fact]
         public void WriteError_details_should_expose_writeErrors_errInfo()
         {
-            RequireServer.Check().VersionGreaterThanOrEqualTo(new SemanticVersion(5, 0, 0, ""));
+            _environment.RequireServer().VersionGreaterThanOrEqualTo(new SemanticVersion(5, 0, 0, ""));
 
             var eventCapturer = new EventCapturer().Capture<CommandSucceededEvent>(e => e.CommandName == "insert");
             var collectionName = "WriteError_details_should_expose_writeErrors_errInfo";
@@ -99,7 +110,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
             Exception exception;
             using (var client = CreateMongoClient(eventCapturer))
             {
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
                 database.CreateCollection(collectionName, collectionOptions);
                 var collection = database.GetCollection<BsonDocument>(collectionName);
 
@@ -154,8 +165,8 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         [ParameterAttributeData]
         public async Task MongoClient_bulkWrite_splits_batches_on_maxWriteBatchSize([Values(true, false)] bool async)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
-            var maxBatchCount = DriverTestConfiguration.GetConnectionDescription().MaxBatchCount;
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
+            var maxBatchCount = _environment.GetConnectionDescription().MaxBatchCount;
             var models = Enumerable
                 .Range(0, maxBatchCount + 1)
                 .Select(_ => new BulkWriteInsertOneModel<BsonDocument>("db.coll", new BsonDocument { { "a", "b" } }))
@@ -178,8 +189,8 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         [ParameterAttributeData]
         public async Task MongoClient_bulkWrite_splits_batches_on_maxMessageSizeBytes([Values(true, false)] bool async)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
-            var connectionDescription = DriverTestConfiguration.GetConnectionDescription();
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
+            var connectionDescription = _environment.GetConnectionDescription();
             var maxDocumentSize = connectionDescription.MaxDocumentSize;
             var maxMessageSize = connectionDescription.MaxMessageSize;
             var numModels = maxMessageSize / maxDocumentSize + 1;
@@ -206,8 +217,8 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         [ParameterAttributeData]
         public async Task MongoClient_bulkWrite_collects_WriteConcernError_across_batches([Values(true, false)] bool async)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
-            var maxBatchCount = DriverTestConfiguration.GetConnectionDescription().MaxBatchCount;
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
+            var maxBatchCount = _environment.GetConnectionDescription().MaxBatchCount;
             const string failPointCommand = @"
             {
               configureFailPoint: 'failCommand',
@@ -226,7 +237,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
                 .ToArray();
 
             var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == "bulkWrite");
-            using var client = DriverTestConfiguration.CreateMongoClient(settings =>
+            using var client = _environment.CreateMongoClient(settings =>
             {
                 settings.HeartbeatInterval = TimeSpan.FromMilliseconds(5);
                 settings.LoggingSettings = LoggingSettings;
@@ -254,8 +265,8 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
             [Values(true, false)] bool async,
             [Values(true, false)] bool ordered)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
-            var maxBatchCount = DriverTestConfiguration.GetConnectionDescription().MaxBatchCount;
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
+            var maxBatchCount = _environment.GetConnectionDescription().MaxBatchCount;
             var model = new BsonDocument { { "_id", 1 } };
             var models = Enumerable
                 .Range(0, maxBatchCount + 1)
@@ -288,14 +299,14 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
             [Values(true, false)] bool async,
             [Values(true, false)] bool isInTransaction)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
             if (isInTransaction)
             {
-                RequireServer.Check()
+                _environment.RequireServer()
                     .ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
             }
 
-            var maxDocumentSize = DriverTestConfiguration.GetConnectionDescription().MaxDocumentSize;
+            var maxDocumentSize = _environment.GetConnectionDescription().MaxDocumentSize;
             var models = new[]
             {
                 new BulkWriteUpdateOneModel<BsonDocument>(
@@ -349,8 +360,8 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         [ParameterAttributeData]
         public async Task MongoClient_bulkWrite_handles_getMore_error([Values(true, false)] bool async)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
-            var maxDocumentSize = DriverTestConfiguration.GetConnectionDescription().MaxDocumentSize;
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
+            var maxDocumentSize = _environment.GetConnectionDescription().MaxDocumentSize;
 
             const string failPointCommand = @"
                 {
@@ -469,8 +480,8 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         [ParameterAttributeData]
         public async Task MongoClient_bulkWrite_throws_if_no_operations_can_be_added_big_document([Values(true, false)] bool async)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
-            var maxMessageSize = DriverTestConfiguration.GetConnectionDescription().MaxMessageSize;
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
+            var maxMessageSize = _environment.GetConnectionDescription().MaxMessageSize;
 
             var models = new[]
             {
@@ -496,8 +507,8 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         [ParameterAttributeData]
         public async Task MongoClient_bulkWrite_throws_if_no_operations_can_be_added_big_namespace([Values(true, false)] bool async)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
-            var maxMessageSize = DriverTestConfiguration.GetConnectionDescription().MaxMessageSize;
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
+            var maxMessageSize = _environment.GetConnectionDescription().MaxMessageSize;
 
             var models = new[]
             {
@@ -523,7 +534,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         [ParameterAttributeData]
         public async Task MongoClient_bulkWrite_throws_if_auto_encryption_configured([Values(true, false)] bool async)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
 
             var models = new[]
             {
@@ -533,7 +544,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
                 )
             };
 
-            using var client = DriverTestConfiguration.CreateMongoClient((MongoClientSettings settings) =>
+            using var client = _environment.CreateMongoClient((MongoClientSettings settings) =>
                 {
                     settings.HeartbeatInterval = TimeSpan.FromMilliseconds(5);
                     var kmsProviders = new Dictionary<string, IReadOnlyDictionary<string, object>>();
@@ -562,9 +573,9 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         [ParameterAttributeData]
         public async Task MongoClient_bulkWrite_unacknowledged_write_concern_uses_w0_all_batches([Values(true, false)] bool async)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
 
-            var connectionDescription = DriverTestConfiguration.GetConnectionDescription();
+            var connectionDescription = _environment.GetConnectionDescription();
             var maxDocumentSize = connectionDescription.MaxDocumentSize;
             var maxMessageSize = connectionDescription.MaxMessageSize;
             var numModels = maxMessageSize / maxDocumentSize + 1;
@@ -575,12 +586,12 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
                 .ToArray();
 
             var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == "bulkWrite");
-            using var client = DriverTestConfiguration.CreateMongoClient(settings =>
+            using var client = _environment.CreateMongoClient(settings =>
             {
                 settings.HeartbeatInterval = TimeSpan.FromMilliseconds(5);
                 settings.LoggingSettings = LoggingSettings;
                 settings.ClusterConfigurator = c => c.Subscribe(eventCapturer);
-                if (CoreTestConfiguration.Cluster.Description.Type == ClusterType.Sharded)
+                if (_environment.Cluster.Description.Type == ClusterType.Sharded)
                 {
                     var serverAddress = settings.Servers.First();
                     settings.Servers = new[] { serverAddress };
@@ -667,7 +678,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         [ParameterAttributeData]
         public async Task Ensure_generated_ids_are_first_fields_in_document_using_client_bulkWrite([Values(true, false)] bool async)
         {
-            RequireServer.Check().Supports(Feature.ClientBulkWrite);
+            _environment.RequireServer().Supports(Feature.ClientBulkWrite);
 
             var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>();
             using var client = CreateMongoClient(eventCapturer);
@@ -690,11 +701,11 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
 
         // private methods
         private FailPoint ConfigureFailPoint(string failpointCommand) =>
-            FailPoint.Configure(BsonDocument.Parse(failpointCommand));
+            FailPoint.Configure(_environment, BsonDocument.Parse(failpointCommand));
 
         private IMongoClient CreateMongoClient(EventCapturer eventCapturer = null)
         {
-            return DriverTestConfiguration.CreateMongoClient((MongoClientSettings settings) =>
+            return _environment.CreateMongoClient((MongoClientSettings settings) =>
             {
                 settings.HeartbeatInterval = TimeSpan.FromMilliseconds(5);
                 settings.LoggingSettings = LoggingSettings;

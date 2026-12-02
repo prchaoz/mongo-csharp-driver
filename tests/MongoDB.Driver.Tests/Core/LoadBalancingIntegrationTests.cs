@@ -15,6 +15,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Serializers;
@@ -37,9 +38,17 @@ namespace MongoDB.Driver.Core.Tests
     /// </summary>
     public class LoadBalancingIntegrationTests : OperationTestBase
     {
-        public LoadBalancingIntegrationTests()
+        public LoadBalancingIntegrationTests(MongoServerFixture fixture)
+            : base(fixture)
         {
             _collectionNamespace = CollectionNamespace.FromFullName("db.coll");
+        }
+
+        public override async Task InitializeAsync()
+        {
+            // skips the tests unless the deployment is load balanced
+            await ServerFixture.GetLoadBalancedServerAsync();
+            await base.InitializeAsync();
         }
 
         [Theory]
@@ -48,8 +57,6 @@ namespace MongoDB.Driver.Core.Tests
             [Values(1, 3)] int attempts,
             [Values(false, true)] bool async)
         {
-            SkipIfNotLoadBalancingMode();
-
             KillOpenTransactions();
 
             SetupData();
@@ -95,8 +102,6 @@ namespace MongoDB.Driver.Core.Tests
         public void BulkWrite_and_cursor_should_share_pinned_connection_under_the_same_transaction_2(
             [Values(false, true)] bool async)
         {
-            SkipIfNotLoadBalancingMode();
-
             KillOpenTransactions();
 
             SetupData();
@@ -168,8 +173,6 @@ namespace MongoDB.Driver.Core.Tests
             [Values(1, 3)] int attempts,
             [Values(false, true)] bool async)
         {
-            SkipIfNotLoadBalancingMode();
-
             KillOpenTransactions();
 
             SetupData();
@@ -236,8 +239,6 @@ namespace MongoDB.Driver.Core.Tests
             [Values(false, true)] bool forceCursorClose,
             [Values(false, true)] bool async)
         {
-            SkipIfNotLoadBalancingMode();
-
             KillOpenTransactions();
 
             SetupData();
@@ -306,8 +307,6 @@ namespace MongoDB.Driver.Core.Tests
             [Values(false, true)] bool forceCursorClose,
             [Values(false)] bool async)
         {
-            SkipIfNotLoadBalancingMode();
-
             KillOpenTransactions();
 
             SetupData();
@@ -380,8 +379,6 @@ namespace MongoDB.Driver.Core.Tests
             [Values(false, true)] bool forceCursorClose,
             [Values(false)] bool async)
         {
-            SkipIfNotLoadBalancingMode();
-
             KillOpenTransactions();
 
             SetupData();
@@ -457,8 +454,6 @@ namespace MongoDB.Driver.Core.Tests
             [Values(false, true)] bool forceCursorClose,
             [Values(false, true)] bool async)
         {
-            SkipIfNotLoadBalancingMode();
-
             KillOpenTransactions();
 
             SetupData();
@@ -697,7 +692,7 @@ namespace MongoDB.Driver.Core.Tests
         }
 
         private IClusterInternal CreateLoadBalancedCluster(EventCapturer eventCapturer, string appName = null) =>
-            CoreTestConfiguration.CreateCluster(builder =>
+            TestEnvironment.CreateCluster(builder =>
             {
                 return builder
                     .ConfigureCluster(cs => cs.With(loadBalanced: true))
@@ -732,29 +727,6 @@ namespace MongoDB.Driver.Core.Tests
             {
                 Insert(new BsonDocument(), new BsonDocument());
             }
-        }
-
-        private void SkipIfNotLoadBalancingMode()
-        {
-#if DEBUG
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.Linux);
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.MacOS);
-            // Make sure that LB is started. "nginx" is a LB we use for windows testing
-            RequireEnvironment.Check().ProcessStarted("nginx");
-            Environment.SetEnvironmentVariable("MONGODB_URI", "mongodb://localhost:17017?loadBalanced=true");
-            Environment.SetEnvironmentVariable("MONGODB_URI_WITH_MULTIPLE_MONGOSES", "mongodb://localhost:17018?loadBalanced=true");
-            RequireServer
-                .Check()
-                .LoadBalancing(enabled: true, ignorePreviousSetup: true)
-                .Authentication(authentication: false); // auth server requires credentials in connection string
-#else
-            RequireEnvironment.Check().EnvironmentVariable("SINGLE_MONGOS_LB_URI"); // these env variables are used only on the scripting side
-            RequireEnvironment.Check().EnvironmentVariable("MULTI_MONGOS_LB_URI");
-            // EG currently supports LB only for Ubuntu
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.Windows);
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.MacOS);
-            RequireServer.Check().ClusterType(ClusterType.LoadBalanced);
-#endif
         }
 
         // nested types

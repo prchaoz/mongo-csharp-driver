@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Misc;
@@ -24,8 +25,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class ListDatabasesTests
+    public class ListDatabasesTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ListDatabasesTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         private string _databaseName = $"authorizedDatabases{Guid.NewGuid()}";
         private string _password = "authorizedDatabases";
         private string _roleName = $"listDatabases{Guid.NewGuid()}";
@@ -36,14 +52,14 @@ namespace MongoDB.Driver.Tests
         public void Execute_should_return_the_expected_result_when_AuthorizedDatabases_is_used(
             [Values(null, false, true)] bool? authorizedDatabases)
         {
-            RequireServer.Check().Authentication(true);
+            _environment.RequireServer().Authentication(true);
 
-            var setupClient = DriverTestConfiguration.Client;
+            var setupClient = _environment.Client;
             CreateListDatabasesRole(setupClient, _roleName);
             CreateListDatabasesUser(setupClient, _userName, _password, _databaseName, _roleName);
             setupClient.GetDatabase(_databaseName).GetCollection<BsonDocument>("test").InsertOne(new BsonDocument());
 
-            var settings = DriverTestConfiguration.Client.Settings.Clone();
+            var settings = _environment.Client.Settings.Clone();
             settings.Credential = MongoCredential.FromComponents(mechanism: null, source: null, username: _userName, password: _password);
             var testClient = new MongoClient(settings);
 

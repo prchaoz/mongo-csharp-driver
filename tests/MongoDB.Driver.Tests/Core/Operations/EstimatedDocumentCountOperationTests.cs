@@ -29,6 +29,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class EstimatedDocumentCountOperationTests : OperationTestBase
     {
+        public EstimatedDocumentCountOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void constructor_should_initialize_instance()
         {
@@ -225,7 +230,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public void Execute_should_return_expected_result([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             EnsureTestData();
             var subject = new EstimatedDocumentCountOperation(_collectionNamespace, _messageEncoderSettings);
@@ -239,11 +244,11 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public void Execute_should_throw_when_maxTime_is_exceeded([Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
 
             var subject = new EstimatedDocumentCountOperation(_collectionNamespace, _messageEncoderSettings) { MaxTime = TimeSpan.FromSeconds(9001) };
 
-            using (var failPoint = FailPoint.ConfigureAlwaysOn(FailPointName.MaxTimeAlwaysTimeout))
+            using (var failPoint = FailPoint.ConfigureAlwaysOn(TestEnvironment, FailPointName.MaxTimeAlwaysTimeout))
             {
                 using var session = OperationTestHelper.CreateSession();
                 using var operationContext = new OperationContext(session);
@@ -260,7 +265,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(null, 1000L)] long? milliseconds,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             EnsureTestData();
             var subject = new EstimatedDocumentCountOperation(_collectionNamespace, _messageEncoderSettings)
@@ -279,7 +284,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(null, ReadConcernLevel.Local)] ReadConcernLevel? level,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             EnsureTestData();
             var readConcern = level == null ? ReadConcern.Default : new ReadConcern(level.Value);
@@ -297,7 +302,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public void Execute_should_send_session_id_when_supported([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             EnsureTestData();
             var subject = new EstimatedDocumentCountOperation(_collectionNamespace, _messageEncoderSettings);
@@ -309,7 +314,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var subject = new EstimatedDocumentCountOperation(_collectionNamespace, _messageEncoderSettings);
 
             await VerifyOperationNameIsSet(subject, async, "count");

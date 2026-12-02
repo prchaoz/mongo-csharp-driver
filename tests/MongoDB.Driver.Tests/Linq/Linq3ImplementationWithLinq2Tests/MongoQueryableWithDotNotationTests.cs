@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Linq.Linq3Implementation;
@@ -25,8 +26,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
 {
     [Trait("Category", "Integration")]
-    public class MongoQueryableWithDotNotationTests
+    public class MongoQueryableWithDotNotationTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public MongoQueryableWithDotNotationTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void Where_with_ExtraInfo_Type_and_ExtraInfo_NotNullableType_should_render_correctly()
         {
@@ -101,7 +117,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests
 
         private IMongoClient GetClient()
         {
-            return DriverTestConfiguration.Client;
+            return _environment.Client;
         }
 
         private BsonDocument[] Translate<T>(IQueryable<T> queryable)

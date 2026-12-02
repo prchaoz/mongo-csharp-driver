@@ -33,6 +33,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class AggregateToCollectionOperationTests : OperationTestBase
     {
+        public AggregateToCollectionOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         private static readonly BsonDocument[] __pipeline = new[]
         {
                 BsonDocument.Parse("{ $match : { _id : 1 } }"),
@@ -585,7 +590,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)] bool usingDifferentOutputDatabase,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var pipeline = new List<BsonDocument> { BsonDocument.Parse("{ $match : { _id : 1 } }") };
             var inputDatabaseName = _databaseNamespace.DatabaseName;
             var inputCollectionName = _collectionNamespace.CollectionName;
@@ -596,7 +601,7 @@ namespace MongoDB.Driver.Core.Operations
                 case "$out":
                     if (usingDifferentOutputDatabase)
                     {
-                        RequireServer.Check().Supports(Feature.AggregateOutToDifferentDatabase);
+                        TestEnvironment.RequireServer().Supports(Feature.AggregateOutToDifferentDatabase);
                         pipeline.Add(BsonDocument.Parse($"{{ $out : {{ db : '{outputDatabaseName}', coll : '{outputCollectionName}' }} }}"));
                     }
                     else
@@ -639,7 +644,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)] bool usingDifferentOutputDatabase,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Supports(Feature.AggregateOutTimeSeries);
+            TestEnvironment.RequireServer().Supports(Feature.AggregateOutTimeSeries);
 
             var pipeline = new List<BsonDocument> { BsonDocument.Parse("{ $match : { _id : 1 } }") };
             var inputDatabaseName = _databaseNamespace.DatabaseName;
@@ -678,7 +683,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var subject = new AggregateToCollectionOperation(_collectionNamespace, __pipeline, _messageEncoderSettings)
             {
@@ -700,7 +705,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var subject = new AggregateToCollectionOperation(_collectionNamespace, __pipeline, _messageEncoderSettings)
             {
@@ -722,7 +727,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var pipeline = new[]
             {
@@ -747,7 +752,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_throw_when_maxTime_is_exceeded(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
             var pipeline = new[]
             {
                 BsonDocument.Parse("{ $match : { x : \"x\" } }"),
@@ -758,7 +763,7 @@ namespace MongoDB.Driver.Core.Operations
                 MaxTime = TimeSpan.FromSeconds(9001)
             };
 
-            using (var failPoint = FailPoint.ConfigureAlwaysOn(FailPointName.MaxTimeAlwaysTimeout))
+            using (var failPoint = FailPoint.ConfigureAlwaysOn(TestEnvironment, FailPointName.MaxTimeAlwaysTimeout))
             {
                 using var session = OperationTestHelper.CreateSession();
                 using var operationContext = new OperationContext(session);
@@ -775,7 +780,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
             EnsureTestData();
             var subject = new AggregateToCollectionOperation(_collectionNamespace, __pipeline, _messageEncoderSettings)
             {
@@ -801,7 +806,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var subject = new AggregateToCollectionOperation(_collectionNamespace, __pipeline, _messageEncoderSettings)
             {
@@ -820,7 +825,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().Supports(Feature.AggregateOptionsLet);
+            TestEnvironment.RequireServer().Supports(Feature.AggregateOptionsLet);
             EnsureTestData();
             var pipeline = new[]
             {
@@ -847,7 +852,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().Supports(Feature.AggregateOptionsLet);
+            TestEnvironment.RequireServer().Supports(Feature.AggregateOptionsLet);
             EnsureTestData();
             var pipeline = new[]
             {
@@ -877,7 +882,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var maxTime = milliseconds == null ? (TimeSpan?)null : TimeSpan.FromMilliseconds(milliseconds.Value);
             var subject = new AggregateToCollectionOperation(_collectionNamespace, __pipeline, _messageEncoderSettings)
@@ -898,7 +903,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterType(ClusterType.ReplicaSet);
             EnsureTestData();
             var subject = new AggregateToCollectionOperation(_collectionNamespace, __pipeline, _messageEncoderSettings)
             {
@@ -915,7 +920,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var subject = new AggregateToCollectionOperation(_collectionNamespace, __pipeline, _messageEncoderSettings);
 
@@ -926,7 +931,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var subject = new AggregateToCollectionOperation(_collectionNamespace, __pipeline, _messageEncoderSettings);
 
             await VerifyOperationNameIsSet(subject, async, "aggregate");

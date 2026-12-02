@@ -14,18 +14,34 @@
  */
 
 using System.Linq;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionToFilterTranslators.MethodTranslators
 {
     [Trait("Category", "Integration")]
     // Regression test for CSHARP-3425.
-    public class StringToLowerEqualsFilterAndProjectionTests
+    public class StringToLowerEqualsFilterAndProjectionTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public StringToLowerEqualsFilterAndProjectionTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void ToLower_with_Equals_should_work_in_Where()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             var collection = database.GetCollection<C>("test");
 
@@ -43,7 +59,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void ToLower_with_Equals_should_work_in_Select()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             var collection = database.GetCollection<C>("test");
 

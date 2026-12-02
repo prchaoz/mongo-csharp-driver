@@ -35,7 +35,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Where_using_DateTime_Date_should_work()
         {
-            RequireServer.Check().Supports(Feature.DateOperatorsNewIn50);
+            TestEnvironment.RequireServer().Supports(Feature.DateOperatorsNewIn50);
             var collection = Fixture.Collection;
             var memberId = 1;
             var startDateTime = new DateTime(2023, 08, 07, 1, 2, 3, DateTimeKind.Utc);
@@ -55,7 +55,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Where_using_DateTime_TimeOfDay_should_work()
         {
-            RequireServer.Check().Supports(Feature.DateOperatorsNewIn50);
+            TestEnvironment.RequireServer().Supports(Feature.DateOperatorsNewIn50);
             var collection = Fixture.Collection;
             var memberId = 1;
             var startTimeOfDay = TimeSpan.FromHours(1);

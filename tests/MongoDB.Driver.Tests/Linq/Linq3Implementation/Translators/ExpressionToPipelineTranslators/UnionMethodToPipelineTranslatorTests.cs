@@ -14,6 +14,7 @@
  */
 
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
@@ -23,11 +24,18 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     public class UnionMethodToPipelineTranslatorTests : Linq3IntegrationTest
     {
-        private readonly IMongoCollection<Company> _firstCollection;
-        private readonly IMongoCollection<Company> _secondCollection;
+        private IMongoCollection<Company> _firstCollection;
+        private IMongoCollection<Company> _secondCollection;
 
-        public UnionMethodToPipelineTranslatorTests()
+        public UnionMethodToPipelineTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
         {
+        }
+
+        public override async Task InitializeAsync()
+        {
+            await base.InitializeAsync();
+
             _firstCollection = CreateCollection("clients",
                 new Company { Id = 1, Name = "first client" },
                 new Company { Id = 2, Name = "second client" },
@@ -41,7 +49,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Union_should_combine_collections()
         {
-            RequireServer.Check().Supports(Feature.AggregateUnionWith);
+            TestEnvironment.RequireServer().Supports(Feature.AggregateUnionWith);
 
             var queryable = _firstCollection
                 .AsQueryable()
@@ -61,7 +69,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Union_should_combine_collection_with_itself()
         {
-            RequireServer.Check().Supports(Feature.AggregateUnionWith);
+            TestEnvironment.RequireServer().Supports(Feature.AggregateUnionWith);
 
             var queryable = _firstCollection
                 .AsQueryable()
@@ -81,7 +89,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Union_should_combine_filtered_collections()
         {
-            RequireServer.Check().Supports(Feature.AggregateUnionWith);
+            TestEnvironment.RequireServer().Supports(Feature.AggregateUnionWith);
 
             var queryable = _firstCollection
                 .AsQueryable()
@@ -102,7 +110,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Union_should_support_projection()
         {
-            RequireServer.Check().Supports(Feature.AggregateUnionWith);
+            TestEnvironment.RequireServer().Supports(Feature.AggregateUnionWith);
 
             var queryable = _firstCollection
                 .AsQueryable()
@@ -125,7 +133,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Union_should_support_projection_to_anonymous()
         {
-            RequireServer.Check().Supports(Feature.AggregateUnionWith);
+            TestEnvironment.RequireServer().Supports(Feature.AggregateUnionWith);
 
             var queryable = _firstCollection
                 .AsQueryable()

@@ -34,7 +34,8 @@ namespace MongoDB.Driver.Core.Operations
         private IBsonSerializer<BsonDocument> _findAndModifyValueDeserializer;
         private BsonDocument _replacement;
 
-        public FindOneAndReplaceOperationTests()
+        public FindOneAndReplaceOperationTests(MongoServerFixture fixture)
+            : base(fixture)
         {
             _filter = BsonDocument.Parse("{ x : 1 }");
             _findAndModifyValueDeserializer = new FindAndModifyValueDeserializer<BsonDocument>(BsonDocumentSerializer.Instance);
@@ -597,7 +598,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var subject = new FindOneAndReplaceOperation<BsonDocument>(_collectionNamespace, _filter, _replacement, _findAndModifyValueDeserializer, _messageEncoderSettings)
             {
@@ -619,7 +620,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var subject = new FindOneAndReplaceOperation<BsonDocument>(_collectionNamespace, _filter, _replacement, _findAndModifyValueDeserializer, _messageEncoderSettings)
             {
@@ -641,7 +642,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var filter = BsonDocument.Parse("{ asdf : 1 }");
             var subject = new FindOneAndReplaceOperation<BsonDocument>(_collectionNamespace, filter, _replacement, _findAndModifyValueDeserializer, _messageEncoderSettings)
@@ -664,7 +665,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var filter = BsonDocument.Parse("{ asdf : 1 }");
             var subject = new FindOneAndReplaceOperation<BsonDocument>(_collectionNamespace, filter, _replacement, _findAndModifyValueDeserializer, _messageEncoderSettings)
@@ -687,7 +688,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var filter = BsonDocument.Parse("{ asdf : 1 }");
             var replacement = BsonDocument.Parse("{ _id : 12, a : 3 }");
@@ -713,7 +714,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var filter = BsonDocument.Parse("{ _id : 12 }");
             var replacement = BsonDocument.Parse("{ _id : 12, a : 3 }");
@@ -737,7 +738,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var subject = new FindOneAndReplaceOperation<BsonDocument>(_collectionNamespace, _filter, _replacement, _findAndModifyValueDeserializer, _messageEncoderSettings);
 
@@ -749,12 +750,12 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_throw_when_maxTime_is_exceeded(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
             var filter = BsonDocument.Parse("{ x : 1 }");
             var subject = new FindOneAndReplaceOperation<BsonDocument>(_collectionNamespace, _filter, _replacement, _findAndModifyValueDeserializer, _messageEncoderSettings);
             subject.MaxTime = TimeSpan.FromSeconds(9001);
 
-            using (var failPoint = FailPoint.ConfigureAlwaysOn(FailPointName.MaxTimeAlwaysTimeout))
+            using (var failPoint = FailPoint.ConfigureAlwaysOn(TestEnvironment, FailPointName.MaxTimeAlwaysTimeout))
             {
                 using var session = OperationTestHelper.CreateSession();
                 using var operationContext = new OperationContext(session);
@@ -771,7 +772,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterType(ClusterType.ReplicaSet);
             EnsureTestData();
             var subject = new FindOneAndReplaceOperation<BsonDocument>(_collectionNamespace, _filter, _replacement, _findAndModifyValueDeserializer, _messageEncoderSettings)
             {
@@ -795,7 +796,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_with_let_should_return_correct_results(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().VersionGreaterThanOrEqualTo("5.0.0");
+            TestEnvironment.RequireServer().VersionGreaterThanOrEqualTo("5.0.0");
             EnsureTestData();
             var subject = new FindOneAndReplaceOperation<BsonDocument>(
                 _collectionNamespace,

@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -32,8 +33,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class AggregateFluentTests
+    public class AggregateFluentTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AggregateFluentTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Theory]
         [ParameterAttributeData]
         public void As_should_add_the_expected_stage(
@@ -172,10 +188,10 @@ namespace MongoDB.Driver.Tests
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
-            var client = DriverTestConfiguration.Client;
-            var databaseNamespace = CoreTestConfiguration.DatabaseNamespace;
-            var collectionNamespace = CoreTestConfiguration.GetCollectionNamespaceForTestMethod(
+            _environment.RequireServer();
+            var client = _environment.Client;
+            var databaseNamespace = _fixture.DatabaseNamespace;
+            var collectionNamespace = _fixture.GetCollectionNamespaceForTestMethod(
                 className: GetType().Name,
                 methodName: nameof(Count_should_return_the_expected_result));
             var database = client.GetDatabase(databaseNamespace.DatabaseName);
@@ -200,10 +216,10 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Function_should_return_expected_result()
         {
-            RequireServer.Check().Supports(Feature.AggregateFunction)
+            _environment.RequireServer().Supports(Feature.AggregateFunction)
                 .VersionLessThan("8.99.99"); // Disable the test on the latest/rapid temporarily while SERVER-127318 is being fixed.
 
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var databaseName = "test";
             var collectionName = "collection";
             DropCollection(client, databaseName, collectionName);
@@ -267,9 +283,9 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Group_with_accumulator_should_return_expected_result()
         {
-            RequireServer.Check().Supports(Feature.AggregateAccumulator);
+            _environment.RequireServer().Supports(Feature.AggregateAccumulator);
 
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var databaseName = "db";
             var collectionName = "collection";
             DropCollection(client, databaseName, collectionName);
@@ -320,13 +336,13 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Lookup_with_let_and_bsondocuments_params_should_return_the_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             string databaseName = "test";
             string ordersCollectionName = "orders";
             string warehousesCollectionName = "warehouses";
 
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             DropCollection(client, databaseName, ordersCollectionName);
             DropCollection(client, databaseName, warehousesCollectionName);
 
@@ -418,13 +434,13 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Lookup_with_let_should_return_the_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             string databaseName = "test";
             string ordersCollectionName = "orders";
             string warehousesCollectionName = "warehouses";
 
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             DropCollection(client, databaseName, ordersCollectionName);
             DropCollection(client, databaseName, warehousesCollectionName);
 
@@ -486,13 +502,13 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Lookup_with_let_and_mismatched_pipeline_condition_should_return_the_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             string databaseName = "test";
             string ordersCollectionName = "orders";
             string warehousesCollectionName = "warehouses";
 
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             DropCollection(client, databaseName, ordersCollectionName);
             DropCollection(client, databaseName, warehousesCollectionName);
 
@@ -554,13 +570,13 @@ namespace MongoDB.Driver.Tests
         [ParameterAttributeData]
         public void Lookup_without_let_should_return_the_expected_result([Values(null, "{}")] string emptyLetValue)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             string databaseName = "test";
             string ordersCollectionName = "orders";
             string warehousesCollectionName = "warehouses";
 
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             DropCollection(client, databaseName, ordersCollectionName);
             DropCollection(client, databaseName, warehousesCollectionName);
 
@@ -1254,13 +1270,13 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void UnionWith_with_different_schemas_and_projection_should_return_the_expected_result()
         {
-            RequireServer.Check().Supports(Feature.AggregateUnionWith);
+            _environment.RequireServer().Supports(Feature.AggregateUnionWith);
 
             var databaseName = "test";
             var items1CollectionName = "items1";
             var items2CollectionName = "items2";
 
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             DropCollection(client, databaseName, items1CollectionName);
             DropCollection(client, databaseName, items2CollectionName);
 

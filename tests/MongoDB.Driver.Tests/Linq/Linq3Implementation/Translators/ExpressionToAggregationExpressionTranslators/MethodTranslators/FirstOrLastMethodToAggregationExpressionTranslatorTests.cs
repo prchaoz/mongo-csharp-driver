@@ -25,7 +25,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     public class FirstOrLastMethodToAggregationExpressionTranslatorTests : LinqIntegrationTest<FirstOrLastMethodToAggregationExpressionTranslatorTests.ClassFixture>
     {
-        private static readonly bool FilterLimitIsSupported = Feature.FilterLimit.IsSupported(CoreTestConfiguration.MaxWireVersion);
+        private bool FilterLimitIsSupported => Feature.FilterLimit.IsSupported(TestEnvironment.MaxWireVersion);
 
         public FirstOrLastMethodToAggregationExpressionTranslatorTests(ClassFixture fixture)
             : base(fixture)

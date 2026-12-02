@@ -25,6 +25,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4054.
     public class JoinAfterSelectManyToPipelineTests : Linq3IntegrationTest
     {
+        public JoinAfterSelectManyToPipelineTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         private static readonly Movie __movie21 = new Movie { Id = 21 };
         private static readonly Movie __movie31 = new Movie { Id = 31 };
         private static readonly Movie __movie32 = new Movie { Id = 32 };

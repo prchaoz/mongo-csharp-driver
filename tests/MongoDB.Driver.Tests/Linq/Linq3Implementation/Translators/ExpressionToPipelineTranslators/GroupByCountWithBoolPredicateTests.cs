@@ -21,6 +21,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4063.
     public class GroupByCountWithBoolPredicateTests : Linq3IntegrationTest
     {
+        public GroupByCountWithBoolPredicateTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void GroupBy_with_bool_should_work()
         {

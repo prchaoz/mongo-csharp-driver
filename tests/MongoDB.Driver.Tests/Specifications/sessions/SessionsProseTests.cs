@@ -35,16 +35,27 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests.Specifications.sessions
 {
     [Trait("Category", "Integration")]
-    public class SessionsProseTests : LoggableTestClass
+    public class SessionsProseTests : LoggableTestClass, IAsyncLifetime
     {
-        public SessionsProseTests(ITestOutputHelper output) : base(output)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public SessionsProseTests(MongoServerFixture fixture, ITestOutputHelper output) : base(output)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         [Fact]
         public void Snapshot_and_causal_consistent_session_is_not_allowed()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             var sessionOptions = new ClientSessionOptions()
             {
@@ -52,7 +63,7 @@ namespace MongoDB.Driver.Tests.Specifications.sessions
                 CausalConsistency = true
             };
 
-            var mongoClient = DriverTestConfiguration.Client;
+            var mongoClient = _environment.Client;
 
             var exception = Record.Exception(() => mongoClient.StartSession(sessionOptions));
             exception.Should().BeOfType<NotSupportedException>();
@@ -62,7 +73,7 @@ namespace MongoDB.Driver.Tests.Specifications.sessions
         [ParameterAttributeData]
         public async Task Ensure_explicit_session_raises_error_if_connection_does_not_support_sessions([Values(true, false)] bool async)
         {
-            CoreTestConfiguration.SkipMongocryptdTests_SERVER_106469();
+            _environment.SkipMongocryptdTests_SERVER_106469();
 
             using var mongocryptdContext = GetMongocryptdContext();
             using var session = mongocryptdContext.MongoClient.StartSession();
@@ -84,7 +95,7 @@ namespace MongoDB.Driver.Tests.Specifications.sessions
         [ParameterAttributeData]
         public async Task Ensure_implicit_session_is_ignored_if_connection_does_not_support_sessions([Values(true, false)] bool async)
         {
-            CoreTestConfiguration.SkipMongocryptdTests_SERVER_106469();
+            _environment.SkipMongocryptdTests_SERVER_106469();
 
             using var mongocryptdContext = GetMongocryptdContext();
 
@@ -126,7 +137,7 @@ namespace MongoDB.Driver.Tests.Specifications.sessions
             var eventCapturer = new EventCapturer()
                .Capture<CommandStartedEvent>();
 
-            using var client = DriverTestConfiguration.CreateMongoClient(
+            using var client = _environment.CreateMongoClient(
                 (MongoClientSettings settings) =>
                 {
                     settings.RetryWrites = true;
@@ -261,7 +272,7 @@ namespace MongoDB.Driver.Tests.Specifications.sessions
                .Capture<ConnectionPoolCheckedOutConnectionEvent>()
                .Capture<CommandStartedEvent>();
 
-            using var client = DriverTestConfiguration.CreateMongoClient(
+            using var client = _environment.CreateMongoClient(
                 (MongoClientSettings settings) =>
                 {
                     settings.MaxConnectionPoolSize = 1;
@@ -309,14 +320,14 @@ namespace MongoDB.Driver.Tests.Specifications.sessions
         [Fact]
         public void Ensure_cluster_times_are_not_gossiped_on_SDAM_commands()
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
+            _environment.RequireServer().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
 
             var eventCapturer = new EventCapturer()
                 .Capture<ServerHeartbeatStartedEvent>()
                 .Capture<ServerHeartbeatSucceededEvent>()
                 .Capture<CommandStartedEvent>();
 
-            using var c1 = DriverTestConfiguration.CreateMongoClient(
+            using var c1 = _environment.CreateMongoClient(
                 settings =>
                 {
                     settings.ClusterConfigurator = c => c.Subscribe(eventCapturer);
@@ -333,7 +344,7 @@ namespace MongoDB.Driver.Tests.Specifications.sessions
 
             var clusterTime = pingResult["$clusterTime"];
 
-            var c2 = DriverTestConfiguration.Client;
+            var c2 = _environment.Client;
             c2.GetDatabase("test").GetCollection<BsonDocument>("test").InsertOne(new BsonDocument("advance", "$clusterTime"));
 
             eventCapturer.Clear();
@@ -358,7 +369,7 @@ namespace MongoDB.Driver.Tests.Specifications.sessions
         [Fact]
         public void If_SnapshotTime_is_set_Snapshot_must_be_true()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
 
             var sessionOptions = new ClientSessionOptions
             {
@@ -366,7 +377,7 @@ namespace MongoDB.Driver.Tests.Specifications.sessions
                 SnapshotTime = new BsonTimestamp(1, 1)
             };
 
-            var mongoClient = DriverTestConfiguration.Client;
+            var mongoClient = _environment.Client;
 
             var exception = Record.Exception(() => mongoClient.StartSession(sessionOptions));
             exception.Should().BeOfType<InvalidOperationException>();
@@ -376,14 +387,14 @@ namespace MongoDB.Driver.Tests.Specifications.sessions
         [Fact]
         public void Retrieving_SnapshotTime_on_non_snapshot_session_raises_error()
         {
-            RequireServer.Check().Supports(Feature.SnapshotReads).ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
+            _environment.RequireServer().Supports(Feature.SnapshotReads).ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
 
             var sessionOptions = new ClientSessionOptions
             {
                 Snapshot = false
             };
 
-            var mongoClient = DriverTestConfiguration.Client;
+            var mongoClient = _environment.Client;
 
             using var session = mongoClient.StartSession(sessionOptions);
             var exception = Record.Exception(() => session.GetSnapshotTime());

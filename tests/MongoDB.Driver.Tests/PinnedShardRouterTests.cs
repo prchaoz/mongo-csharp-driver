@@ -16,6 +16,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core;
@@ -32,7 +33,7 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class PinnedShardRouterTests : LoggableTestClass
+    public class PinnedShardRouterTests : LoggableTestClass, IAsyncLifetime
     {
         private static readonly HashSet<string> __commandsToNotCapture = new HashSet<string>
         {
@@ -48,9 +49,22 @@ namespace MongoDB.Driver.Tests
         private string _collectionName = "test";
         private string _databaseName = "test";
 
-        public PinnedShardRouterTests(ITestOutputHelper output) : base(output)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+        private DriverTestEnvironment _environmentWithMultipleShardRouters;
+
+        public PinnedShardRouterTests(MongoServerFixture fixture, ITestOutputHelper output) : base(output)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environmentWithMultipleShardRouters = await _fixture.GetEnvironmentWithMultipleShardRoutersAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         /// <summary>
         /// Test that starting a new transaction on a pinned ClientSession unpins the
@@ -60,8 +74,7 @@ namespace MongoDB.Driver.Tests
         [ParameterAttributeData]
         public async void Test_Unpin_For_Next_Transaction([Values(false, true)] bool async)
         {
-            RequireServer
-                .Check()
+            _environment.RequireServer()
                 .ClusterType(ClusterType.Sharded)
                 .MultipleMongoses(true);
 
@@ -119,8 +132,7 @@ namespace MongoDB.Driver.Tests
         [ParameterAttributeData]
         public async void Test_Unpin_For_Non_Transaction_Operation([Values(false, true)] bool async)
         {
-            RequireServer
-                .Check()
+            _environment.RequireServer()
                 .ClusterType(ClusterType.Sharded)
                 .MultipleMongoses(true);
 
@@ -170,7 +182,7 @@ namespace MongoDB.Driver.Tests
 
         private void CreateCollection()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase(_databaseName).WithWriteConcern(WriteConcern.WMajority);
             // Collection must be created outside of a transaction
             database.GetCollection<BsonDocument>(_collectionName).InsertOne(new BsonDocument());
@@ -179,13 +191,12 @@ namespace MongoDB.Driver.Tests
         private IMongoClient CreateMongoClient(EventCapturer eventCapturer, bool useMultipleShardRouters)
         {
             // Increase localThresholdMS and wait until all nodes are discovered to avoid false positives.
-            var client = DriverTestConfiguration.CreateMongoClient((MongoClientSettings settings) =>
+            var client = (useMultipleShardRouters ? _environmentWithMultipleShardRouters : _environment).CreateMongoClient((MongoClientSettings settings) =>
                 {
                     settings.ClusterConfigurator = c => c.Subscribe(eventCapturer);
                     settings.LocalThreshold = TimeSpan.FromMilliseconds(1000);
                     settings.LoggingSettings = LoggingSettings;
-                },
-                useMultipleShardRouters);
+                });
             var timeOut = TimeSpan.FromSeconds(60);
             bool AllServersConnected() => client.Cluster.Description.Servers.All(s => s.State == ServerState.Connected);
             SpinWait.SpinUntil(AllServersConnected, timeOut).Should().BeTrue();
@@ -194,7 +205,7 @@ namespace MongoDB.Driver.Tests
 
         private void DropCollection()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase(_databaseName).WithWriteConcern(WriteConcern.WMajority);
             database.DropCollection(_collectionName);
         }

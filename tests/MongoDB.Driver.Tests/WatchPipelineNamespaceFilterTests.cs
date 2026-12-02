@@ -27,11 +27,16 @@ namespace MongoDB.Driver.Tests
     // Regression test for CSHARP-4646.
     public class WatchPipelineNamespaceFilterTests : Linq3IntegrationTest
     {
+        public WatchPipelineNamespaceFilterTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Watch_client_filtering_on_database_name()
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
-            var client = DriverTestConfiguration.Client;
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
+            var client = TestEnvironment.Client;
 
             var pipeline = new EmptyPipelineDefinition<ChangeStreamDocument<BsonDocument>>()
                 .Match(x => x.DatabaseNamespace.DatabaseName.StartsWith("MyPrefix"));
@@ -45,8 +50,8 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Watch_client_filtering_on_collection_name()
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
-            var client = DriverTestConfiguration.Client;
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
+            var client = TestEnvironment.Client;
 
             var pipeline = new EmptyPipelineDefinition<ChangeStreamDocument<BsonDocument>>()
                 .Match(x => x.CollectionNamespace.CollectionName.StartsWith("MyPrefix"));
@@ -60,8 +65,8 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Watch_database_filtering_on_collection_name()
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
-            var client = DriverTestConfiguration.Client;
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
+            var client = TestEnvironment.Client;
             var database = client.GetDatabase("test");
 
             var pipeline = new EmptyPipelineDefinition<ChangeStreamDocument<BsonDocument>>()
@@ -79,8 +84,8 @@ namespace MongoDB.Driver.Tests
         private void CreateDatabase(IMongoDatabase database)
         {
             // the easiest way to create a database is to create a collection by inserting a document
-            database.DropCollection(DriverTestConfiguration.CollectionNamespace.CollectionName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            database.DropCollection(ServerFixture.CollectionNamespace.CollectionName);
+            var collection = database.GetCollection<BsonDocument>(ServerFixture.CollectionNamespace.CollectionName);
             collection.InsertOne(new BsonDocument("_id", 1));
         }
 

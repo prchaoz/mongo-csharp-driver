@@ -15,6 +15,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using MongoDB.Driver.Core.Configuration;
@@ -24,12 +25,15 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.SmokeTests.Sdk
 {
     [Trait("Category", "Integration")]
-    public sealed class LoggingTests
+    public sealed class LoggingTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
         private readonly ITestOutputHelper _output;
+        private string _connectionString;
 
-        public LoggingTests(ITestOutputHelper output)
+        public LoggingTests(MongoServerFixture fixture, ITestOutputHelper output)
         {
+            _fixture = fixture;
             _output = output;
         }
 
@@ -53,7 +57,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
             {
                 using (var loggerFactory = InfrastructureUtilities.GetLoggerFactory(logsTracer, categories))
                 {
-                    var settings = MongoClientSettings.FromConnectionString(InfrastructureUtilities.MongoUri);
+                    var settings = MongoClientSettings.FromConnectionString(_connectionString);
                     settings.LoggingSettings = new LoggingSettings(loggerFactory);
                     var mongoClient = new MongoClient(settings);
 
@@ -90,6 +94,13 @@ namespace MongoDB.Driver.SmokeTests.Sdk
                 }
             }
         }
+
+        public async Task InitializeAsync()
+        {
+            _connectionString = await _fixture.GetConnectionStringAsync().ConfigureAwait(false);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         private static LogEntry[] GetExpectedLogs()
         {

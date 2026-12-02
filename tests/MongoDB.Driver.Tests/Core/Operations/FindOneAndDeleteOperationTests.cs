@@ -33,7 +33,8 @@ namespace MongoDB.Driver.Core.Operations
         private BsonDocument _filter;
         private IBsonSerializer<BsonDocument> _findAndModifyValueDeserializer;
 
-        public FindOneAndDeleteOperationTests()
+        public FindOneAndDeleteOperationTests(MongoServerFixture fixture)
+            : base(fixture)
         {
             _filter = new BsonDocument("x", 1);
             _findAndModifyValueDeserializer = new FindAndModifyValueDeserializer<BsonDocument>(BsonDocumentSerializer.Instance);
@@ -138,7 +139,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var subject = new FindOneAndDeleteOperation<BsonDocument>(_collectionNamespace, _filter, BsonDocumentSerializer.Instance, _messageEncoderSettings);
 
@@ -445,12 +446,12 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_throw_when_maxTime_is_exceeded(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
             var filter = BsonDocument.Parse("{ x : 1 }");
             var subject = new FindOneAndDeleteOperation<BsonDocument>(_collectionNamespace, filter, _findAndModifyValueDeserializer, _messageEncoderSettings);
             subject.MaxTime = TimeSpan.FromSeconds(9001);
 
-            using (var failPoint = FailPoint.ConfigureAlwaysOn(FailPointName.MaxTimeAlwaysTimeout))
+            using (var failPoint = FailPoint.ConfigureAlwaysOn(TestEnvironment, FailPointName.MaxTimeAlwaysTimeout))
             {
                 using var session = OperationTestHelper.CreateSession();
                 using var operationContext = new OperationContext(session);
@@ -467,7 +468,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var filter = BsonDocument.Parse("{ x : 1 }");
             var subject = new FindOneAndDeleteOperation<BsonDocument>(_collectionNamespace, filter, _findAndModifyValueDeserializer, _messageEncoderSettings);
@@ -484,7 +485,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var filter = BsonDocument.Parse("{ y : 'a' }");
             var subject = new FindOneAndDeleteOperation<BsonDocument>(_collectionNamespace, filter, _findAndModifyValueDeserializer, _messageEncoderSettings)
@@ -504,7 +505,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_return_expected_result_when_Let_is_set(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().VersionGreaterThanOrEqualTo("5.0.0");
+            TestEnvironment.RequireServer().VersionGreaterThanOrEqualTo("5.0.0");
             EnsureTestData();
             var filter = BsonDocument.Parse("{ '$expr' : { $eq : [ '$x', '$$expectedX' ] } }");
             var subject = new FindOneAndDeleteOperation<BsonDocument>(_collectionNamespace, filter, _findAndModifyValueDeserializer, _messageEncoderSettings)
@@ -524,7 +525,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_throw_when_there_is_a_write_concern_error(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterType(ClusterType.ReplicaSet);
             EnsureTestData();
             var filter = BsonDocument.Parse("{ x : 1 }");
             var resultSerializer = new FindAndModifyValueDeserializer<BsonDocument>(BsonDocumentSerializer.Instance);
@@ -548,7 +549,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var subject = new FindOneAndDeleteOperation<BsonDocument>(
                 _collectionNamespace,

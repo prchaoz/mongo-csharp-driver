@@ -15,6 +15,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Linq.Linq3Implementation;
@@ -25,8 +26,23 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     [Trait("Category", "Integration")]
     // Regression test for CSHARP-3283.
-    public class WhereStringIndexOfAndToLowerStartsWithFilterTests
+    public class WhereStringIndexOfAndToLowerStartsWithFilterTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public WhereStringIndexOfAndToLowerStartsWithFilterTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void IndexOf_with_startIndex_should_result_in_expected_filter()
         {
@@ -59,7 +75,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 
         private IQueryable<Person> CreateSubject()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             var collection = database.GetCollection<Person>("test");
             return collection.AsQueryable();

@@ -20,6 +20,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
@@ -39,8 +40,23 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
 {
     [Trait("Category", "SDAM")]
     [Trait("Category", "Integration")]
-    public class ServerDiscoveryAndMonitoringProseTests
+    public class ServerDiscoveryAndMonitoringProseTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ServerDiscoveryAndMonitoringProseTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void Heartbeat_should_work_as_expected()
         {
@@ -113,7 +129,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
                 .Subscribe(eventCapturer)
                 .RegisterStreamFactory(f => mockStreamFactory.Object);
 
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
 
             eventCapturer.WaitForEventOrThrowIfTimeout<ServerHeartbeatFailedEvent>(TimeSpan.FromSeconds(5));
 
@@ -142,7 +158,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
         public void Monitor_sleep_at_least_minHeartbeatFrequencyMS_between_checks()
         {
             var minVersion = new SemanticVersion(4, 9, 0, "");
-            RequireServer.Check().VersionGreaterThanOrEqualTo(minVersion);
+            _environment.RequireServer().VersionGreaterThanOrEqualTo(minVersion);
 
             const string appName = "SDAMMinHeartbeatFrequencyTest";
 
@@ -158,7 +174,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
                     }}
                 }}");
 
-            var settings = DriverTestConfiguration.GetClientSettings();
+            var settings = _environment.GetClientSettings();
             var serverAddress = settings.Servers.First();
             settings.Servers = [serverAddress];
             settings.DirectConnection = true;
@@ -166,10 +182,10 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
             settings.ServerSelectionTimeout = TimeSpan.FromSeconds(5);
 
             var failPointServerSelector = new EndPointServerSelector(new DnsEndPoint(serverAddress.Host, serverAddress.Port));
-            using var failPoint = FailPoint.Configure(failPointServerSelector, failPointCommand);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var failPoint = FailPoint.Configure(_environment, failPointServerSelector, failPointCommand);
+            using var client = _environment.CreateMongoClient(settings);
 
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
             var sw = Stopwatch.StartNew();
             _ = database.RunCommand<BsonDocument>("{ ping : 1 }");
             sw.Stop();
@@ -180,7 +196,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
         [Fact]
         public void RoundTimeTrip_test()
         {
-            RequireServer.Check().Supports(Feature.StreamingHello);
+            _environment.RequireServer().Supports(Feature.StreamingHello);
 
             var eventCapturer = new EventCapturer().Capture<ServerDescriptionChangedEvent>();
 
@@ -189,8 +205,8 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
             {
                 // Run a find command to wait for the server to be discovered.
                 _ = client
-                    .GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
-                    .GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName)
+                    .GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
+                    .GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName)
                     .Find(FilterDefinition<BsonDocument>.Empty)
                     .ToList();
 
@@ -216,7 +232,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
                         }}
                     }}");
 
-                using (FailPoint.Configure(failPointCommand))
+                using (FailPoint.Configure(_environment, failPointCommand))
                 {
                     // Note that the Server Description Equality rule means that ServerDescriptionChangedEvents will not be published.
                     // So we use reflection to obtain the latest RTT instead.
@@ -235,7 +251,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
         public void ConnectionPool_cleared_on_failed_hello()
         {
             var minVersion = new SemanticVersion(4, 9, 0, "");
-            RequireServer.Check().VersionGreaterThanOrEqualTo(minVersion);
+            _environment.RequireServer().VersionGreaterThanOrEqualTo(minVersion);
 
             const string appName = "SDAMPoolManagementTest";
             var heartbeatInterval = TimeSpan.FromMilliseconds(500);
@@ -253,7 +269,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
                     }}
                 }}");
 
-            var settings = DriverTestConfiguration.GetClientSettings();
+            var settings = _environment.GetClientSettings();
             var serverAddress = settings.Servers.First();
             settings.Servers = [serverAddress];
             settings.DirectConnection = true;
@@ -276,7 +292,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
             eventCapturer.Clear();
 
             var failPointServerSelector = new EndPointServerSelector(new DnsEndPoint(serverAddress.Host, serverAddress.Port));
-            using var failPoint = FailPoint.Configure(failPointServerSelector, failPointCommand);
+            using var failPoint = FailPoint.Configure(_environment, failPointServerSelector, failPointCommand);
 
             eventCapturer.WaitForEventOrThrowIfTimeout<ConnectionPoolReadyEvent>(eventsWaitTimeout);
             var events = eventCapturer.Events
@@ -297,13 +313,13 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring
         // private methods
         private IMongoClient CreateClient(MongoClientSettings mongoClientSettings, EventCapturer eventCapturer, TimeSpan heartbeatInterval, string applicationName = null)
         {
-            var clonedClientSettings = mongoClientSettings ?? DriverTestConfiguration.Client.Settings.Clone();
+            var clonedClientSettings = mongoClientSettings ?? _environment.Client.Settings.Clone();
             clonedClientSettings.ApplicationName = applicationName;
             clonedClientSettings.HeartbeatInterval = heartbeatInterval;
             clonedClientSettings.ServerMonitoringMode = ServerMonitoringMode.Poll;
             clonedClientSettings.ClusterConfigurator = builder => builder.Subscribe(eventCapturer);
 
-            return DriverTestConfiguration.CreateMongoClient(clonedClientSettings);
+            return _environment.CreateMongoClient(clonedClientSettings);
         }
     }
 

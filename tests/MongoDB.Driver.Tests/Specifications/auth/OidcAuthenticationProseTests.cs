@@ -45,7 +45,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
     // - "test": Uses mocked callback, allows callback configuration and verification
     // - "azure", "gcp", "k8s": Uses real OIDC providers, callback verification skipped
     // Tests that require mocked callback (e.g., cache poisoning) explicitly require "test" environment.
-    public class OidcAuthenticationProseTests : LoggableTestClass
+    public class OidcAuthenticationProseTests : LoggableTestClass, IAsyncLifetime
     {
         private const string DatabaseName = "test";
         private const string CollectionName = "collName";
@@ -53,10 +53,21 @@ namespace MongoDB.Driver.Tests.Specifications.auth
         private const string OidcEnvironmentName = "OIDC_ENV";
         private const string TokenName = "test_user1";
 
-        public OidcAuthenticationProseTests(ITestOutputHelper output) : base(output)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public OidcAuthenticationProseTests(MongoServerFixture fixture, ITestOutputHelper output) : base(output)
         {
+            _fixture = fixture;
             OidcCallbackAdapterCachingFactory.Instance.Reset();
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         // 1.1 Callback is called during authentication
         // https://github.com/mongodb/specifications/blob/44176c1b633819b5a070e05148a989d0c79d406d/source/auth/tests/mongodb-oidc.md?plain=1#L47
@@ -68,7 +79,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             _ = async
@@ -91,7 +102,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, _, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             await ThreadingUtilities.ExecuteTasksOnNewThreads(10, async t =>
@@ -117,7 +128,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             _ = async
@@ -139,7 +150,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
             EnsureOidcIsConfigured("test");
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             var exception = async
@@ -161,7 +172,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock, "wrong token");
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             var exception = async
@@ -186,7 +197,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
             settings.Credential = settings.Credential.WithMechanismProperty("ENVIRONMENT", "test");
             ConfigureOidcCallback(callbackMock);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             var exception = async
@@ -208,7 +219,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, eventCapturer, _) = GetMongoClientSettings();
             settings.Credential = settings.Credential.WithMechanismProperty("ALLOWED_HOSTS", Array.Empty<string>());
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             var exception = async
@@ -228,7 +239,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
             EnsureOidcIsConfigured("test"); // we do not have technical ability to poison cached access token for non-mocked callbacks.
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             // have to access to the adapter directly to poison the cached access token.
@@ -268,7 +279,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock, "wrong token");
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             var exception = async
@@ -292,7 +303,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, _, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             Exception exception;
@@ -321,7 +332,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             using (ConfigureFailPoint(settings, 1, (int)ServerErrorCode.ReauthenticationRequired, "find"))
@@ -349,7 +360,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             _ = async
@@ -385,7 +396,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             var dummyDocument = new BsonDocument("dummy", "value");
@@ -428,7 +439,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             // have to access to the adapter directly to populate the cached access token.
@@ -488,7 +499,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
 
             var (settings, eventCapturer, callbackMock) = GetMongoClientSettings();
             ConfigureOidcCallback(callbackMock);
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             using (ConfigureFailPoint(settings, 1, (int)ServerErrorCode.ReauthenticationRequired, "find"))
@@ -516,7 +527,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
             EnsureOidcIsConfigured("azure");
 
             var (settings, eventCapturer, _) = GetMongoClientSettings();
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             _ = async
@@ -536,7 +547,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
             EnsureOidcIsConfigured("azure");
 
             var (settings, _, _) = GetMongoClientSettings("bad");
-            using var client = DriverTestConfiguration.CreateMongoClient(settings);
+            using var client = _environment.CreateMongoClient(settings);
             var collection = client.GetDatabase(DatabaseName).GetCollection<BsonDocument>(CollectionName);
 
             var exception = async
@@ -591,7 +602,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
             };
 
             var failPointServerSelector = new ReadPreferenceServerSelector(ReadPreference.Primary);
-            return FailPoint.Configure(failPointServerSelector, failPointCommand);
+            return FailPoint.Configure(_environment, failPointServerSelector, failPointCommand);
         }
 
         private (MongoClientSettings MongoClientSettings, EventCapturer EventCapturer, Mock<IOidcCallback> CustomCallback) GetMongoClientSettings(string userName = null)
@@ -620,7 +631,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
             }
 
             var eventCapturer = new EventCapturer().CaptureCommandEvents(SaslAuthenticator.SaslStartCommand);
-            var settings = DriverTestConfiguration.GetClientSettings();
+            var settings = _environment.GetClientSettings();
             settings.RetryReads = false;
             settings.RetryWrites = false;
             settings.ReadPreference = ReadPreference.Primary;

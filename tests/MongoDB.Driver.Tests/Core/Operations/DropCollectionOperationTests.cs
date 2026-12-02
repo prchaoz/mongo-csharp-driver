@@ -29,6 +29,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class DropCollectionOperationTests : OperationTestBase
     {
+        public DropCollectionOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         // test methods
         [Fact]
         public void CollectionNamespace_get_should_return_expected_result()
@@ -218,7 +223,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var subject = new DropCollectionOperation(_collectionNamespace, _messageEncoderSettings);
 
@@ -231,7 +236,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionExists();
             var subject = new DropCollectionOperation(_collectionNamespace, _messageEncoderSettings);
 
@@ -250,7 +255,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterType(ClusterType.ReplicaSet);
             EnsureCollectionExists();
             var subject = new DropCollectionOperation(_collectionNamespace, _messageEncoderSettings)
             {
@@ -267,7 +272,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionExists();
             var subject = new DropCollectionOperation(_collectionNamespace, _messageEncoderSettings);
 
@@ -278,7 +283,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var subject = new DropCollectionOperation(_collectionNamespace, _messageEncoderSettings);
 
             await VerifyOperationNameIsSet(subject, async, "drop");

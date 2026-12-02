@@ -25,6 +25,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     [Collection(RegisterObjectSerializerFixture.CollectionName)]
     public class EqualityFilterOnInterfaceMembersTests : Linq3IntegrationTest
     {
+        public EqualityFilterOnInterfaceMembersTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Query1_should_work()
         {

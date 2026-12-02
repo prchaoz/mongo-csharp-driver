@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.TestHelpers.Logging;
@@ -30,9 +31,13 @@ namespace MongoDB.Driver.Tests
         private static readonly string _shouldSucceedEnvironmentVariableName = "OCSP_TLS_SHOULD_SUCCEED";
 
         // public constructors
-        public OcspIntegrationTests(ITestOutputHelper testOutputHelper)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public OcspIntegrationTests(MongoServerFixture fixture, ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
+            _fixture = fixture;
         }
 
         // public methods
@@ -48,12 +53,13 @@ namespace MongoDB.Driver.Tests
          * reduce the chances of Windows pruning the certificate from the trust store prior to the test running.
          */
         [Fact]
-        public void MongoClientShouldRespectCertificateStatusAndTlsInsecure()
+        public async Task MongoClientShouldRespectCertificateStatusAndTlsInsecure()
         {
-            /* We cannot call RequireServer.Check() because this would result in a connection being made to the mongod
+            /* We cannot call RequireServer() because this would result in a connection being made to the mongod
              * and that connection will not succeed if we're testing the revoked certificate case. */
 
             RequireEnvironment.Check().EnvironmentVariable(_shouldSucceedEnvironmentVariableName);
+            _environment = await _fixture.GetEnvironmentAsync();
 
             var shouldSucceed = GetShouldSucceed();
             /* To prevent OCSP caching from polluting the test results, we MUST run the "secure" version before
@@ -88,12 +94,12 @@ namespace MongoDB.Driver.Tests
         }
 
         // private methods
-        /* We can't use DriverTestConfiguration.CreateMongoClient because that results in a call to check
+        /* We can't use DriverTestEnvironment.CreateMongoClient because that results in a call to check
          * the cluster type, which fails because a connection cannot be established to the mongod when testing
          * the revoked certificate case */
         private IMongoClient CreateMongoClient(bool tlsInsecure)
         {
-            var settings = DriverTestConfiguration.GetClientSettings().Clone();
+            var settings = _environment.GetClientSettings().Clone();
             settings.SslSettings = new SslSettings { CheckCertificateRevocation = true };
             // setting AllowInsecureTls= true will automatically set CheckCertificateRevocation to false
             settings.AllowInsecureTls = tlsInsecure;

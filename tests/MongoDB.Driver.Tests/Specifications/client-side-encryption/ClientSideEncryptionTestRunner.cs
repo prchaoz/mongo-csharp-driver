@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers.JsonDrivenTests;
 using MongoDB.Driver.Core.Events;
@@ -37,10 +38,15 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
         #endregion
 
         // public methods
-        public ClientSideEncryptionTestRunner(ITestOutputHelper testOutputHelper)
-            : base(testOutputHelper)
+        public ClientSideEncryptionTestRunner(MongoServerFixture fixture, ITestOutputHelper testOutputHelper)
+            : base(fixture, testOutputHelper)
         {
-            CoreTestConfiguration.SkipMongocryptdTests_SERVER_106469(true);
+        }
+
+        public override async Task InitializeAsync()
+        {
+            await base.InitializeAsync();
+            TestEnvironment.SkipMongocryptdTests_SERVER_106469(true);
         }
 
         [Theory]
@@ -125,7 +131,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
 
         protected override IMongoClient CreateClientForTestSetup()
         {
-            var clientSettings = DriverTestConfiguration.GetClientSettings().Clone();
+            var clientSettings = TestEnvironment.GetClientSettings().Clone();
             return new MongoClient(clientSettings);
         }
 
@@ -230,7 +236,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
         {
             var extraOptions = new Dictionary<string, object>();
 
-            EncryptionTestHelper.ConfigureDefaultExtraOptions(extraOptions);
+            EncryptionTestHelper.ConfigureDefaultExtraOptions(TestEnvironment, extraOptions);
 
             IReadOnlyDictionary<string, IReadOnlyDictionary<string, object>> kmsProviders = new Dictionary<string, IReadOnlyDictionary<string, object>>();
             var autoEncryptionOptions = new AutoEncryptionOptions(

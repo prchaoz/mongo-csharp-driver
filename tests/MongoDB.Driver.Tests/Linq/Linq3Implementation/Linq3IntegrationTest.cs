@@ -15,6 +15,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -25,8 +26,24 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Linq.Linq3Implementation
 {
     [Trait("Category", "Integration")]
-    public abstract class Linq3IntegrationTest
+    public abstract class Linq3IntegrationTest : IAsyncLifetime
     {
+        protected Linq3IntegrationTest(MongoServerFixture fixture)
+        {
+            ServerFixture = fixture;
+        }
+
+        protected MongoServerFixture ServerFixture { get; }
+
+        protected DriverTestEnvironment TestEnvironment { get; private set; }
+
+        public virtual async Task InitializeAsync()
+        {
+            TestEnvironment = await ServerFixture.GetEnvironmentAsync();
+        }
+
+        public virtual Task DisposeAsync() => Task.CompletedTask;
+
         protected void AssertStages(IEnumerable<BsonDocument> stages, params string[] expectedStages)
         {
             AssertStages(stages, (IEnumerable<string>)expectedStages);
@@ -66,13 +83,13 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation
         protected IMongoCollection<TDocument> GetCollection<TDocument>(string databaseName, string collectionName)
         {
             var database = GetDatabase(databaseName);
-            return database.GetCollection<TDocument>(collectionName ?? DriverTestConfiguration.CollectionNamespace.CollectionName);
+            return database.GetCollection<TDocument>(collectionName ?? ServerFixture.CollectionNamespace.CollectionName);
         }
 
         protected IMongoDatabase GetDatabase(string databaseName = null)
         {
-            var client = DriverTestConfiguration.Client;
-            return client.GetDatabase(databaseName ?? DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+            var client = TestEnvironment.Client;
+            return client.GetDatabase(databaseName ?? ServerFixture.DatabaseNamespace.DatabaseName);
         }
 
         protected static List<BsonDocument> Translate<TDocument, TResult>(IMongoCollection<TDocument> collection, IAggregateFluent<TResult> aggregate) =>

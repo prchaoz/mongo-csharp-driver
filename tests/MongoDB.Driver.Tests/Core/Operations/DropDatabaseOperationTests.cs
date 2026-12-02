@@ -26,6 +26,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class DropDatabaseOperationTests : OperationTestBase
     {
+        public DropDatabaseOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         // test methods
         [Fact]
         public void constructor_should_initialize_subject()
@@ -106,7 +111,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureDatabaseExists();
 
             using (var session = CreateSession())
@@ -125,7 +130,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var subject = new DropDatabaseOperation(_databaseNamespace, _messageEncoderSettings);
 
             await VerifyOperationNameIsSet(subject, async, "dropDatabase");
@@ -152,7 +157,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterType(ClusterType.ReplicaSet);
             var subject = new DropDatabaseOperation(_databaseNamespace, _messageEncoderSettings)
             {
                 WriteConcern = new WriteConcern(9)
@@ -176,7 +181,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureDatabaseExists();
             var subject = new DropDatabaseOperation(_databaseNamespace, _messageEncoderSettings);
 

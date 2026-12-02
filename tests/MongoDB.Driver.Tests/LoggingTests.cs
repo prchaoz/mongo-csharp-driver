@@ -15,6 +15,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
@@ -27,16 +28,27 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class LoggingTests : LoggableTestClass
+    public class LoggingTests : LoggableTestClass, IAsyncLifetime
     {
-        public LoggingTests(ITestOutputHelper output) : base(output, includeAllCategories: true)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public LoggingTests(MongoServerFixture fixture, ITestOutputHelper output) : base(output, includeAllCategories: true)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         [Fact]
         public void MongoClient_should_log()
         {
-            using (var client = DriverTestConfiguration.CreateMongoClient(LoggingSettings))
+            using (var client = _environment.CreateMongoClient(LoggingSettings))
             {
                 client.ListDatabases(new ListDatabasesOptions());
             }
@@ -79,7 +91,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void MongoClient_should_not_throw_when_factory_is_null()
         {
-            using (var client = DriverTestConfiguration.CreateMongoClient(loggingSettings: null))
+            using (var client = _environment.CreateMongoClient(loggingSettings: null))
             {
                 client.ListDatabases(new ListDatabasesOptions());
             }
@@ -100,10 +112,10 @@ namespace MongoDB.Driver.Tests
             var loggingSettings = maxDocumentSize == null
                 ? new LoggingSettings(LoggerFactory)
                 : new LoggingSettings(LoggerFactory, maxDocumentSize.Value);
-            using (var client = DriverTestConfiguration.CreateMongoClient(loggingSettings))
+            using (var client = _environment.CreateMongoClient(loggingSettings))
             {
 
-                var db = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+                var db = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
 
                 try
                 {
@@ -134,9 +146,9 @@ namespace MongoDB.Driver.Tests
             const int truncationSize = 5;
             const int maxDocumentSize = truncationSize + 3; // 3 to account for '...'
             var loggingSettings = new LoggingSettings(LoggerFactory, truncationSize);
-            using (var client = DriverTestConfiguration.CreateMongoClient(loggingSettings))
+            using (var client = _environment.CreateMongoClient(loggingSettings))
             {
-                var db = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+                var db = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
 
                 try
                 {

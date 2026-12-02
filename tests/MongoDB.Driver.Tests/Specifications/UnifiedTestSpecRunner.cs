@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson.TestHelpers.JsonDrivenTests;
 using MongoDB.Driver.Core.Clusters;
@@ -34,12 +35,25 @@ using Xunit.Sdk;
 namespace MongoDB.Driver.Tests.Specifications
 {
     [Trait("Category", "Integration")]
-    public class UnifiedTestSpecRunner : LoggableTestClass
+    public class UnifiedTestSpecRunner : LoggableTestClass, IAsyncLifetime
     {
-        public UnifiedTestSpecRunner(ITestOutputHelper testOutputHelper)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+        private DriverTestEnvironment _environmentWithMultipleShardRouters;
+
+        public UnifiedTestSpecRunner(MongoServerFixture fixture, ITestOutputHelper testOutputHelper)
             : base(testOutputHelper, true)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environmentWithMultipleShardRouters = await _fixture.GetEnvironmentWithMultipleShardRoutersAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         [Category("Authentication", "MongoDbOidc")]
         [UnifiedTestsTheory("auth.tests.unified")]
@@ -91,7 +105,7 @@ namespace MongoDB.Driver.Tests.Specifications
                 testCaseNameLower.Contains("localschema.json") ||
                 testCaseNameLower.Contains("qe-text"))
             {
-                CoreTestConfiguration.SkipMongocryptdTests_SERVER_106469(true);
+                _environment.SkipMongocryptdTests_SERVER_106469(true);
             }
 
             // This spec test includes an AWS sessionToken in its config, indicating it should use temporary AWS credentials
@@ -171,8 +185,7 @@ namespace MongoDB.Driver.Tests.Specifications
         public void IndexManagement(JsonDrivenTestCase testCase)
         {
             // Skip sharded due to CSHARP-5833/SERVER-117001
-            RequireServer
-                .Check()
+            _environment.RequireServer()
                 .VersionGreaterThanOrEqualTo(SemanticVersion.Parse("8.0.0"));
 
             Run(testCase);
@@ -180,32 +193,10 @@ namespace MongoDB.Driver.Tests.Specifications
 
         [Category("SupportLoadBalancing")]
         [UnifiedTestsTheory("load_balancers.tests")]
-        public void LoadBalancers(JsonDrivenTestCase testCase)
+        public async Task LoadBalancers(JsonDrivenTestCase testCase)
         {
-#if DEBUG
-            RequirePlatform
-                .Check()
-                .SkipWhen(SupportedOperatingSystem.Linux)
-                .SkipWhen(SupportedOperatingSystem.MacOS);
-            // Make sure that LB is started. "nginx" is a LB we use for windows testing
-            RequireEnvironment.Check().ProcessStarted("nginx");
-            Environment.SetEnvironmentVariable("MONGODB_URI", "mongodb://localhost:17017?loadBalanced=true");
-            Environment.SetEnvironmentVariable("MONGODB_URI_WITH_MULTIPLE_MONGOSES", "mongodb://localhost:17018?loadBalanced=true");
-            RequireServer
-                .Check()
-                .LoadBalancing(enabled: true, ignorePreviousSetup: true)
-                .Authentication(authentication: false); // auth server requires credentials in connection string
-#else
-            RequireEnvironment // these env variables are used only on the scripting side
-                .Check()
-                .EnvironmentVariable("SINGLE_MONGOS_LB_URI")
-                .EnvironmentVariable("MULTI_MONGOS_LB_URI");
-            // EG currently supports LB only for Ubuntu
-            RequirePlatform
-                .Check()
-                .SkipWhen(SupportedOperatingSystem.Windows)
-                .SkipWhen(SupportedOperatingSystem.MacOS);
-#endif
+            // skips the test unless the deployment is load balanced
+            await _fixture.GetLoadBalancedServerAsync();
 
             Run(testCase);
         }
@@ -219,7 +210,7 @@ namespace MongoDB.Driver.Tests.Specifications
             // TODO: Unskip the tests once CSHARP-5856 is fixed.
             if (testCase.Name.Contains("create_collection.json"))
             {
-                var serverVersion = CoreTestConfiguration.ServerVersion;
+                var serverVersion = _environment.ServerVersion;
                 if (serverVersion < SemanticVersion.Parse("7.0.0"))
                 {
                     throw new SkipException($"Test skipped for MongoDB < 7.0 due to non-idempotent createCollection. See CSHARP-5856.");
@@ -292,13 +283,13 @@ namespace MongoDB.Driver.Tests.Specifications
         [UnifiedTestsTheory("transactions.tests.unified")]
         public void Transactions(JsonDrivenTestCase testCase)
         {
-            if (CoreTestConfiguration.Cluster.Description.Type == ClusterType.Sharded &&
+            if (_environment.Cluster.Description.Type == ClusterType.Sharded &&
                 (testCase.Name.StartsWith("read-concern.json:only first distinct includes readConcern") ||
                 testCase.Name.StartsWith("read-concern.json:distinct ignores collection readConcern") ||
                 testCase.Name.StartsWith("pin-mongos.json:distinct") ||
                 testCase.Name.StartsWith("reads.json:distinct")))
             {
-                RequireServer.Check().VersionGreaterThanOrEqualTo(SemanticVersion.Parse("4.4"));
+                _environment.RequireServer().VersionGreaterThanOrEqualTo(SemanticVersion.Parse("4.4"));
             }
 
             Run(testCase);
@@ -337,7 +328,7 @@ namespace MongoDB.Driver.Tests.Specifications
 
         private void Run(JsonDrivenTestCase testCase, Predicate<LogEntry> loggingFilter = null, IEventsProcessor eventsProcessor = null)
         {
-            using (var runner = new UnifiedTestRunner(loggingService: this, loggingFilter: loggingFilter, eventsProcessor: eventsProcessor))
+            using (var runner = new UnifiedTestRunner(_environment, _environmentWithMultipleShardRouters, loggingService: this, loggingFilter: loggingFilter, eventsProcessor: eventsProcessor))
             {
                 runner.Run(testCase);
             }
@@ -346,7 +337,7 @@ namespace MongoDB.Driver.Tests.Specifications
         private static void RequireKmsMock() =>
             RequireEnvironment.Check().EnvironmentVariable("KMS_MOCK_SERVERS_ENABLED");
 
-        private static bool IsSingleNodeReplicaSet() => DriverTestConfiguration.IsSingleNodeReplicaSet(CoreTestConfiguration.Cluster);
+        private bool IsSingleNodeReplicaSet() => DriverTestEnvironment.IsSingleNodeReplicaSet(_environment.Cluster);
 
 
         /// <summary>

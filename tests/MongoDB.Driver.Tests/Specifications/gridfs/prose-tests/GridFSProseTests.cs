@@ -24,16 +24,31 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Specifications.gridfs.prose_tests;
 
 [Trait("Category", "Integration")]
-public class GridFSProseTests
+public class GridFSProseTests : IAsyncLifetime
 {
+    private readonly MongoServerFixture _fixture;
+    private DriverTestEnvironment _environment;
+
+    public GridFSProseTests(MongoServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    public async Task InitializeAsync()
+    {
+        _environment = await _fixture.GetEnvironmentAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
     [Theory]
     [ParameterAttributeData]
     public async Task Aborting_an_upload_with_an_injected_file_id_does_not_delete_other_files_chunks(
         [Values(false, true)] bool async)
     {
-        RequireServer.Check().VersionGreaterThanOrEqualTo("5.0");
+        _environment.RequireServer().VersionGreaterThanOrEqualTo("5.0");
 
-        var database = DriverTestConfiguration.Client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+        var database = _environment.Client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
         var bucketName = "gridfs_injected_id";
         var bucket = new GridFSBucket<BsonValue>(database, new GridFSBucketOptions { BucketName = bucketName });
         var chunksCollection = database.GetCollection<BsonDocument>($"{bucketName}.chunks");

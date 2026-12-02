@@ -22,6 +22,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4061.
     public class AggregateFluentToStringTests : Linq3IntegrationTest
     {
+        public AggregateFluentToStringTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void AggregateFluent_ToString_should_return_expected_result()
         {

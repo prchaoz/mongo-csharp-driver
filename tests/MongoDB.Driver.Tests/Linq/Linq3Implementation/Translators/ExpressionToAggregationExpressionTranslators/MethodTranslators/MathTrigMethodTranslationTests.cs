@@ -27,6 +27,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-2471.
     public class MathTrigMethodTranslationTests : Linq3IntegrationTest
     {
+        public MathTrigMethodTranslationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Theory]
         [InlineData("$acos", 1.0, 0.0)]
 #if NET6_0_OR_GREATER

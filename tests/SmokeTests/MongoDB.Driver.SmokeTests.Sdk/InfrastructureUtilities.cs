@@ -25,6 +25,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
 {
     internal static class InfrastructureUtilities
     {
+        [Obsolete("Use the MongoServerFixture assembly fixture (inject it into the test class constructor) and read ConnectionString instead.")]
         public static readonly string MongoUri = Environment.GetEnvironmentVariable("MONGODB_URI") ??
                                         Environment.GetEnvironmentVariable("MONGO_URI") ??
                                         "mongodb://localhost";

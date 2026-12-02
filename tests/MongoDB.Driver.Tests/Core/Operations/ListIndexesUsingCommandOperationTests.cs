@@ -26,6 +26,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class ListIndexesUsingCommandOperationTests : OperationTestBase
     {
+        public ListIndexesUsingCommandOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         // test methods
         [Fact]
         public void CollectionNamespace_get_should_return_expected_result()
@@ -73,7 +78,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionExists(async);
             var subject = new ListIndexesUsingCommandOperation(_collectionNamespace, _messageEncoderSettings);
 
@@ -87,7 +92,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public void Execute_should_return_the_expected_result_when_batchSize_is_used([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionExists(async);
             int batchSize = 3;
             var subject = new ListIndexesUsingCommandOperation(_collectionNamespace, _messageEncoderSettings)
@@ -107,7 +112,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection(async);
             var subject = new ListIndexesUsingCommandOperation(_collectionNamespace, _messageEncoderSettings);
 
@@ -123,7 +128,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropDatabase(async);
             var subject = new ListIndexesUsingCommandOperation(_collectionNamespace, _messageEncoderSettings);
 
@@ -154,7 +159,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureCollectionExists(async);
             var subject = new ListIndexesUsingCommandOperation(_collectionNamespace, _messageEncoderSettings);
 

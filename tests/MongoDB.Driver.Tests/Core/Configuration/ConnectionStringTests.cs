@@ -32,6 +32,14 @@ namespace MongoDB.Driver.Core.Configuration
     [Trait("Category", "ConnectionString")]
     public class ConnectionStringTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ConnectionStringTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void MaxPoolSize_zero_should_be_handled_correctly()
         {
@@ -185,10 +193,11 @@ namespace MongoDB.Driver.Core.Configuration
         }
 
         [Fact]
-        public void ServerConfiguration_should_have_only_expected_arguments()
+        public async Task ServerConfiguration_should_have_only_expected_arguments()
         {
-            Assert(CoreTestConfiguration.ConnectionString);
-            Assert(CoreTestConfiguration.ConnectionStringWithMultipleShardRouters);
+            _environment = await _fixture.GetEnvironmentAsync();
+            Assert(_environment.ConnectionString);
+            Assert((await _fixture.GetEnvironmentWithMultipleShardRoutersAsync()).ConnectionString);
 
             void Assert(ConnectionString connectionString)
             {

@@ -24,7 +24,7 @@ using Xunit.Sdk;
 namespace MongoDB.TestHelpers.XunitExtensions.TimeoutEnforcing
 {
     [DebuggerStepThrough]
-    internal sealed class TimeoutEnforcingXunitTestAssemblyRunner : XunitTestAssemblyRunner
+    internal sealed partial class TimeoutEnforcingXunitTestAssemblyRunner : XunitTestAssemblyRunner
     {
         private readonly IXunitTestCase _unobservedExceptionTrackingTestCase;
 
@@ -50,7 +50,7 @@ namespace MongoDB.TestHelpers.XunitExtensions.TimeoutEnforcing
             IEnumerable<IXunitTestCase> testCases,
             CancellationTokenSource cancellationTokenSource)
         {
-            return new TimeoutEnforcingXunitTestCollectionRunner(testCollection, testCases, DiagnosticMessageSink, messageBus, TestCaseOrderer, new ExceptionAggregator(Aggregator), cancellationTokenSource).RunAsync();
+            return new TimeoutEnforcingXunitTestCollectionRunner(_assemblyFixtureMappings, testCollection, testCases, DiagnosticMessageSink, messageBus, TestCaseOrderer, new ExceptionAggregator(Aggregator), cancellationTokenSource).RunAsync();
         }
 
         protected override async Task<RunSummary> RunTestCollectionsAsync(IMessageBus messageBus, CancellationTokenSource cancellationTokenSource)

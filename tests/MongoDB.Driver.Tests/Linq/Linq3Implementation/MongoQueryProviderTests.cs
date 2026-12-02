@@ -16,6 +16,7 @@
 using System;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson.TestHelpers;
 using MongoDB.Driver.Linq.Linq3Implementation;
@@ -25,8 +26,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Linq.Linq3Implementation
 {
     [Trait("Category", "Integration")]
-    public class MongoQueryProviderTests
+    public class MongoQueryProviderTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public MongoQueryProviderTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void CreateQuery_non_generic_should_return_expected_result()
         {
@@ -53,7 +69,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation
 
         private (IQueryProvider, Expression) CreateSubject()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             var collection = database.GetCollection<C>("test");
             var provider = new MongoQueryProvider<C>(collection, session: null, options: null);

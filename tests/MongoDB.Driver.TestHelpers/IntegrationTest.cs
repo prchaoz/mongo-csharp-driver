@@ -28,10 +28,14 @@ namespace MongoDB.Driver.Tests
         protected IntegrationTest(TFixture fixture, Action<RequireServer> requireServerCheck = null)
         {
             _fixture = fixture;
-            requireServerCheck?.Invoke(RequireServer.Check());
+            requireServerCheck?.Invoke(fixture.TestEnvironment.RequireServer());
             _fixture.BeforeTestCase();
         }
 
         public TFixture Fixture => _fixture;
+
+        protected MongoServerFixture ServerFixture => _fixture.ServerFixture;
+
+        protected DriverTestEnvironment TestEnvironment => _fixture.TestEnvironment;
     }
 }
