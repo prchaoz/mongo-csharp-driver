@@ -27,6 +27,7 @@ using MongoDB.Driver.Core.Servers;
 using MongoDB.Driver.Encryption;
 using MongoDB.Driver.TestHelpers.Containers;
 using Xunit;
+using Xunit.Abstractions;
 using Xunit.Sdk;
 
 namespace MongoDB.Driver
@@ -40,17 +41,23 @@ namespace MongoDB.Driver
     /// </summary>
     public sealed class MongoServerFixture : IAsyncLifetime
     {
+        private readonly IMessageSink _messageSink;
         private const string ContainerImageVariable = "MONGODB_CONTAINER_IMAGE";
         private const string ContainerTopologyVariable = "MONGODB_CONTAINER_TOPOLOGY";
         private const string LocalConnectionString = "mongodb://localhost";
         private const string LocalConnectionStringWithMultipleShardRouters = "mongodb://localhost,localhost:27018";
         private const int LocalPort = 27017;
 
-        private readonly CancellationTokenSource _cts = new CancellationTokenSource();
-        private readonly ConcurrentDictionary<string, Lazy<DriverTestEnvironment>> _environments = new ConcurrentDictionary<string, Lazy<DriverTestEnvironment>>();
+        private readonly CancellationTokenSource _cts = new();
+        private readonly ConcurrentDictionary<string, Lazy<DriverTestEnvironment>> _environments = new();
         private Lazy<Task<MongoContainerDeployment>> _deployment;
         private Lazy<Task<MongoTestServer>> _server;
         private Lazy<Task<MongoTestServer>> _serverWithMultipleShardRouters;
+
+        public MongoServerFixture(IMessageSink messageSink)
+        {
+            _messageSink = messageSink;
+        }
 
         /// <summary>
         /// Gets the default collection namespace of the tests. Does not need a server.
@@ -73,6 +80,7 @@ namespace MongoDB.Driver
             var environmentUrl = Environment.GetEnvironmentVariable("MONGODB_URI") ?? Environment.GetEnvironmentVariable("MONGO_URI");
             if (!string.IsNullOrEmpty(environmentUrl))
             {
+                _messageSink.OnMessage(new DiagnosticMessage($"Using environment MongoDB URI: {environmentUrl}"));
                 Source = MongoServerSource.Environment;
                 var multipleShardRoutersUrl = Environment.GetEnvironmentVariable("MONGODB_URI_WITH_MULTIPLE_MONGOSES") ?? LocalConnectionStringWithMultipleShardRouters;
                 _server = new Lazy<Task<MongoTestServer>>(() => ResolveExistingServerAsync(environmentUrl));
@@ -80,6 +88,7 @@ namespace MongoDB.Driver
             }
             else if (IsLocalPortInUse(LocalPort))
             {
+                _messageSink.OnMessage(new DiagnosticMessage($"Using local MongoDB instance on port {LocalPort}"));
                 Source = MongoServerSource.Local;
                 _server = new Lazy<Task<MongoTestServer>>(() => ResolveExistingServerAsync(LocalConnectionString));
                 var multipleShardRoutersUrl = Environment.GetEnvironmentVariable("MONGODB_URI_WITH_MULTIPLE_MONGOSES") ?? LocalConnectionStringWithMultipleShardRouters;
@@ -87,6 +96,7 @@ namespace MongoDB.Driver
             }
             else
             {
+                _messageSink.OnMessage(new DiagnosticMessage("Using MongoDB container"));
                 Source = MongoServerSource.Container;
                 _deployment = new Lazy<Task<MongoContainerDeployment>>(StartDeploymentAsync);
                 _server = new Lazy<Task<MongoTestServer>>(async () =>

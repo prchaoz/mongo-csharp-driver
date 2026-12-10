@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Xunit;
 using Xunit.Abstractions;
@@ -41,7 +42,20 @@ namespace MongoDB.TestHelpers.XunitExtensions.TimeoutEnforcing
 
                 foreach (var fixtureType in fixtureTypes)
                 {
-                    _assemblyFixtureMappings[fixtureType] = Activator.CreateInstance(fixtureType);
+                    if (fixtureType.GetConstructors(BindingFlags.Instance | BindingFlags.Public) is {} constructors)
+                    {
+                        if (constructors.Length > 1)
+                            throw new InvalidOperationException($"Fixture type {fixtureType.FullName} has more than one public constructor.");
+
+                        var parameters = constructors[0].GetParameters();
+
+                        _assemblyFixtureMappings[fixtureType] = parameters.Length switch
+                        {
+                            0 => Activator.CreateInstance(fixtureType),
+                            1 when parameters[0].ParameterType == typeof(IMessageSink) => Activator.CreateInstance(fixtureType, DiagnosticMessageSink),
+                            _ => throw new InvalidOperationException($"Fixture type {fixtureType.FullName} has a public constructor with parameters."),
+                        };
+                    }
                 }
             });
 
