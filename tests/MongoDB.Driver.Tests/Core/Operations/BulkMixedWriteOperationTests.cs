@@ -30,6 +30,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class BulkMixedWriteOperationTests : OperationTestBase
     {
+        public BulkMixedWriteOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void BypassDocumentValidation_should_work()
         {
@@ -168,7 +173,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)] bool async,
             [Values("delete", "insert", "update")] string operationName)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             WriteRequest request = operationName switch
             {
@@ -230,7 +235,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public void Execute_with_one_delete_and_let([Values(false, true)] bool async)
         {
-            RequireServer.Check().VersionGreaterThanOrEqualTo("5.0.0");
+            TestEnvironment.RequireServer().VersionGreaterThanOrEqualTo("5.0.0");
             EnsureTestData();
             var requests = new[] { new DeleteRequest(BsonDocument.Parse("{ '$expr' : { $eq : [ '$x', '$$expectedX' ] } }")) };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings)
@@ -261,7 +266,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[] { new DeleteRequest(BsonDocument.Parse("{x: 1}")) };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -289,7 +294,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[] { new DeleteRequest(BsonDocument.Parse("{x: 1}")) { Limit = 0 } };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -317,7 +322,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[] { new DeleteRequest(BsonDocument.Parse("{_id: 20}")) };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -345,7 +350,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[]
             {
@@ -375,7 +380,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public void Execute_with_multiple_deletes_and_let([Values(false, true)] bool async)
         {
-            RequireServer.Check().VersionGreaterThanOrEqualTo("5.0.0");
+            TestEnvironment.RequireServer().VersionGreaterThanOrEqualTo("5.0.0");
             EnsureTestData();
             var requests = new[]
             {
@@ -414,7 +419,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[]
             {
@@ -450,7 +455,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[]
             {
@@ -486,7 +491,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[] { new InsertRequest(BsonDocument.Parse("{_id: 1, x: 3}")) };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -514,7 +519,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[]
             {
@@ -549,7 +554,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[]
             {
@@ -586,7 +591,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[] { new UpdateRequest(UpdateType.Update, BsonDocument.Parse("{x: 1}"), BsonDocument.Parse("{$set: {a: 1}}")) };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings)
@@ -616,7 +621,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_with_one_update_and_let(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().VersionGreaterThanOrEqualTo("5.0.0");
+            TestEnvironment.RequireServer().VersionGreaterThanOrEqualTo("5.0.0");
             EnsureTestData();
             var requests = new[]
             {
@@ -654,7 +659,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[] { new UpdateRequest(UpdateType.Update, BsonDocument.Parse("{x: 1}"), BsonDocument.Parse("{$set: {a: 1}}")) { IsMulti = true } };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -682,7 +687,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[] { new UpdateRequest(UpdateType.Update, BsonDocument.Parse("{_id: 20}"), BsonDocument.Parse("{$set: {a: 1}}")) { IsMulti = true } };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -710,7 +715,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[]
             {
@@ -745,7 +750,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[]
             {
@@ -782,7 +787,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
 
             var smallDocument = new BsonDocument { { "_id", 7 }, { "x", "" } };
@@ -817,7 +822,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[]
             {
@@ -848,7 +853,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[]
             {
@@ -879,7 +884,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new[]
             {
@@ -910,7 +915,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new WriteRequest[]
             {
@@ -946,7 +951,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_with_mixed_requests_and_let(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().VersionGreaterThanOrEqualTo("5.0.0");
+            TestEnvironment.RequireServer().VersionGreaterThanOrEqualTo("5.0.0");
             EnsureTestData();
             var requests = new WriteRequest[]
             {
@@ -993,7 +998,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new WriteRequest[]
             {
@@ -1030,7 +1035,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new WriteRequest[]
             {
@@ -1067,7 +1072,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureTestData();
             var requests = new WriteRequest[]
             {
@@ -1104,7 +1109,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[]
             {
@@ -1145,7 +1150,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var keys = new BsonDocument("x", 1);
             var createIndexRequests = new[] { new CreateIndexRequest(keys) { Unique = true } };
@@ -1192,7 +1197,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[]
             {
@@ -1234,7 +1239,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[]
             {
@@ -1278,7 +1283,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[]
             {
@@ -1321,7 +1326,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var keys = new BsonDocument("x", 1);
             var createIndexRequests = new[] { new CreateIndexRequest(keys) { Unique = true } };
@@ -1369,7 +1374,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[]
             {
@@ -1412,7 +1417,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[]
             {
@@ -1454,9 +1459,9 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)] bool useImplicitSession,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
-            var collectionNamespace = CoreTestConfiguration.GetCollectionNamespaceForTestMethod(nameof(BulkMixedWriteOperationTests), nameof(Execute_with_delete_should_not_send_session_id_when_unacknowledged_writes));
+            var collectionNamespace = ServerFixture.GetCollectionNamespaceForTestMethod(nameof(BulkMixedWriteOperationTests), nameof(Execute_with_delete_should_not_send_session_id_when_unacknowledged_writes));
             DropCollection(collectionNamespace);
             var requests = new[] { new DeleteRequest(BsonDocument.Parse("{ x : 1 }")) };
             var subject = new BulkMixedWriteOperation(collectionNamespace, requests, _messageEncoderSettings)
@@ -1473,7 +1478,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_with_delete_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var requests = new[] { new DeleteRequest(BsonDocument.Parse("{ x : 1 }")) };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings);
 
@@ -1488,9 +1493,9 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)] bool useImplicitSession,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
-            var collectionNamespace = CoreTestConfiguration.GetCollectionNamespaceForTestMethod(nameof(BulkMixedWriteOperationTests), nameof(Execute_with_insert_should_not_send_session_id_when_unacknowledged_writes));
+            var collectionNamespace = ServerFixture.GetCollectionNamespaceForTestMethod(nameof(BulkMixedWriteOperationTests), nameof(Execute_with_insert_should_not_send_session_id_when_unacknowledged_writes));
             DropCollection(collectionNamespace);
             var requests = new[] { new InsertRequest(BsonDocument.Parse("{ _id : 1, x : 3 }")) };
             var subject = new BulkMixedWriteOperation(collectionNamespace, requests, _messageEncoderSettings)
@@ -1507,7 +1512,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_with_insert_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var requests = new[] { new InsertRequest(BsonDocument.Parse("{ _id : 1, x : 3 }")) };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings);
@@ -1522,9 +1527,9 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)] bool useImplicitSession,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
-            var collectionNamespace = CoreTestConfiguration.GetCollectionNamespaceForTestMethod(nameof(BulkMixedWriteOperationTests), nameof(Execute_with_update_should_not_send_session_id_when_unacknowledged_writes));
+            var collectionNamespace = ServerFixture.GetCollectionNamespaceForTestMethod(nameof(BulkMixedWriteOperationTests), nameof(Execute_with_update_should_not_send_session_id_when_unacknowledged_writes));
             DropCollection(collectionNamespace);
             var requests = new[] { new UpdateRequest(UpdateType.Update, BsonDocument.Parse("{ x : 1 }"), BsonDocument.Parse("{ $set : { a : 1 } }")) };
             var subject = new BulkMixedWriteOperation(collectionNamespace, requests, _messageEncoderSettings)
@@ -1541,7 +1546,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_with_update_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var requests = new[] { new UpdateRequest(UpdateType.Update, BsonDocument.Parse("{ x : 1 }"), BsonDocument.Parse("{ $set : { a : 1 } }")) };
             var subject = new BulkMixedWriteOperation(_collectionNamespace, requests, _messageEncoderSettings);
 
@@ -1564,13 +1569,13 @@ namespace MongoDB.Driver.Core.Operations
             int[] expectedBatchCounts,
             bool requireApiVersion)
         {
-            RequireServer.Check().RequireApiVersion(requireApiVersion);
+            TestEnvironment.RequireServer().RequireApiVersion(requireApiVersion);
             DropCollection();
 
             using (EventContext.BeginOperation())
             {
                 var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == "delete" && e.OperationId == EventContext.OperationId);
-                using (var cluster = CoreTestConfiguration.CreateCluster(b => b.Subscribe(eventCapturer)))
+                using (var cluster = TestEnvironment.CreateCluster(b => b.Subscribe(eventCapturer)))
                 using (var session = NoCoreSession.NewHandle())
                 using (var operationContext = new OperationContext(session))
                 using (var binding = new ReadWriteBindingHandle(new WritableServerBinding(cluster)))
@@ -1603,13 +1608,13 @@ namespace MongoDB.Driver.Core.Operations
             int[] expectedBatchCounts,
             bool requireApiVersion)
         {
-            RequireServer.Check().RequireApiVersion(requireApiVersion);
+            TestEnvironment.RequireServer().RequireApiVersion(requireApiVersion);
             DropCollection();
 
             using (EventContext.BeginOperation())
             {
                 var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == "insert" && e.OperationId == EventContext.OperationId);
-                using (var cluster = CoreTestConfiguration.CreateCluster(b => b.Subscribe(eventCapturer)))
+                using (var cluster = TestEnvironment.CreateCluster(b => b.Subscribe(eventCapturer)))
                 using (var session = NoCoreSession.NewHandle())
                 using (var operationContext = new OperationContext(session))
                 using (var binding = new ReadWriteBindingHandle(new WritableServerBinding(cluster)))
@@ -1644,13 +1649,13 @@ namespace MongoDB.Driver.Core.Operations
             int[] expectedBatchCounts,
             bool requireApiVersion)
         {
-            RequireServer.Check().RequireApiVersion(requireApiVersion);
+            TestEnvironment.RequireServer().RequireApiVersion(requireApiVersion);
             DropCollection();
 
             using (EventContext.BeginOperation())
             {
                 var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == "update" && e.OperationId == EventContext.OperationId);
-                using (var cluster = CoreTestConfiguration.CreateCluster(b => b.Subscribe(eventCapturer)))
+                using (var cluster = TestEnvironment.CreateCluster(b => b.Subscribe(eventCapturer)))
                 using (var session = NoCoreSession.NewHandle())
                 using (var operationContext = new OperationContext(session))
                 using (var binding = new ReadWriteBindingHandle(new WritableServerBinding(cluster)))

@@ -17,6 +17,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Linq;
@@ -25,12 +26,20 @@ using Xunit;
 namespace MongoDB.Driver.SmokeTests.Sdk
 {
     [Trait("Category", "Integration")]
-    public class LeftJoinTests
+    public class LeftJoinTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private string _connectionString;
+
+        public LeftJoinTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void LeftJoin_returns_matched_and_unmatched_outer_elements()
         {
-            var client = new MongoClient(InfrastructureUtilities.MongoUri);
+            var client = new MongoClient(_connectionString);
             var database = client.GetDatabase("leftjoin_smoke_" + Guid.NewGuid().ToString("N"));
 
             try
@@ -83,6 +92,13 @@ namespace MongoDB.Driver.SmokeTests.Sdk
             public int Id { get; set; }
             public string Name { get; set; }
         }
+
+        public async Task InitializeAsync()
+        {
+            _connectionString = await _fixture.GetConnectionStringAsync().ConfigureAwait(false);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
     }
 }
 

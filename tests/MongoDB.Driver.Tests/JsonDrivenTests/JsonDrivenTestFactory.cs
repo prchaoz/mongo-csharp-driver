@@ -44,29 +44,31 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
         private readonly IMongoClient _client;
         private readonly string _databaseName;
         private readonly string _collectionName;
+        private readonly DriverTestEnvironment _environment;
         private readonly Dictionary<string, object> _objectMap;
         private readonly IJsonDrivenTestRunner _testRunner;
         private readonly EventCapturer _eventCapturer;
         private readonly JsonDrivenTestsStateHolder _stateHolder;
 
         // public constructors
-        public JsonDrivenTestFactory(IMongoClient client, string databaseName, string collectionName, string bucketName, Dictionary<string, object> objectMap)
-            : this(client, databaseName, collectionName, bucketName, objectMap, null)
+        public JsonDrivenTestFactory(DriverTestEnvironment environment, IMongoClient client, string databaseName, string collectionName, string bucketName, Dictionary<string, object> objectMap)
+            : this(environment, client, databaseName, collectionName, bucketName, objectMap, null)
         {
         }
 
-        public JsonDrivenTestFactory(IMongoClient client, string databaseName, string collectionName, string bucketName, Dictionary<string, object> objectMap, EventCapturer eventCapturer)
-            : this(null, client, databaseName, collectionName, bucketName, objectMap, eventCapturer)
+        public JsonDrivenTestFactory(DriverTestEnvironment environment, IMongoClient client, string databaseName, string collectionName, string bucketName, Dictionary<string, object> objectMap, EventCapturer eventCapturer)
+            : this(environment, null, client, databaseName, collectionName, bucketName, objectMap, eventCapturer)
         {
         }
 
-        public JsonDrivenTestFactory(IJsonDrivenTestRunner testRunner, IMongoClient client, string databaseName, string collectionName, string bucketName, Dictionary<string, object> objectMap)
-            : this(testRunner, client, databaseName, collectionName, bucketName, objectMap, null)
+        public JsonDrivenTestFactory(DriverTestEnvironment environment, IJsonDrivenTestRunner testRunner, IMongoClient client, string databaseName, string collectionName, string bucketName, Dictionary<string, object> objectMap)
+            : this(environment, testRunner, client, databaseName, collectionName, bucketName, objectMap, null)
         {
         }
 
-        public JsonDrivenTestFactory(IJsonDrivenTestRunner testRunner, IMongoClient client, string databaseName, string collectionName, string bucketName, Dictionary<string, object> objectMap, EventCapturer eventCapturer)
+        public JsonDrivenTestFactory(DriverTestEnvironment environment, IJsonDrivenTestRunner testRunner, IMongoClient client, string databaseName, string collectionName, string bucketName, Dictionary<string, object> objectMap, EventCapturer eventCapturer)
         {
+            _environment = environment;
             _client = client;
             _databaseName = databaseName;
             _collectionName = collectionName;
@@ -86,11 +88,11 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
                 case "testRunner":
                     switch (name)
                     {
-                        case "assertCollectionExists": return new JsonDrivenAssertCollectionExistsTest(_testRunner, _objectMap);
-                        case "assertCollectionNotExists": return new JsonDrivenAssertCollectionNotExistsTest(_testRunner, _objectMap);
+                        case "assertCollectionExists": return new JsonDrivenAssertCollectionExistsTest(_environment, _testRunner, _objectMap);
+                        case "assertCollectionNotExists": return new JsonDrivenAssertCollectionNotExistsTest(_environment, _testRunner, _objectMap);
                         case "assertDifferentLsidOnLastTwoCommands": return new JsonDrivenAssertDifferentLsidOnLastTwoCommandsTest(_testRunner, _eventCapturer, _objectMap);
-                        case "assertIndexExists": return new JsonDrivenAssertIndexExistsTest(_testRunner, _objectMap);
-                        case "assertIndexNotExists": return new JsonDrivenAssertIndexNotExistsTest(_testRunner, _objectMap);
+                        case "assertIndexExists": return new JsonDrivenAssertIndexExistsTest(_environment, _testRunner, _objectMap);
+                        case "assertIndexNotExists": return new JsonDrivenAssertIndexNotExistsTest(_environment, _testRunner, _objectMap);
                         case "assertSessionDirty": return new JsonDrivenAssertSessionDirtyTest(_testRunner, _objectMap);
                         case "assertSessionNotDirty": return new JsonDrivenAssertSessionNotDirtyTest(_testRunner, _objectMap);
                         case "assertSessionPinned": return new JsonDrivenAssertSessionPinnedTest(_testRunner, _objectMap);
@@ -100,7 +102,7 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
                         case "assertEventCount": return new JsonDrivenAssertEventsCountTest(_testRunner, _objectMap, _eventCapturer);
                         case "configureFailPoint": return new JsonDrivenConfigureFailPointTest(_testRunner, _objectMap);
                         case "recordPrimary": return new JsonDrivenRecordPrimaryTest(_stateHolder, _testRunner, _client, _objectMap);
-                        case "runAdminCommand": return new JsonDrivenRunAdminCommandTest(_client, _testRunner, _objectMap);
+                        case "runAdminCommand": return new JsonDrivenRunAdminCommandTest(_environment, _client, _testRunner, _objectMap);
                         case "runOnThread": return new JsonDrivenRunOnThreadTest(_stateHolder, _testRunner, _objectMap, this);
                         case "startThread": return new JsonDrivenStartThreadTest(_stateHolder, _testRunner, _objectMap);
                         case "targetedFailPoint": return new JsonDrivenTargetedFailPointTest(_testRunner, _objectMap);

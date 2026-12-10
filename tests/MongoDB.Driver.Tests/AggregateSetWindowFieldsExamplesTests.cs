@@ -15,6 +15,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
@@ -26,14 +27,29 @@ namespace MongoDB.Driver.Tests
 {
     // Regression test for CSHARP-3225.
     [Trait("Category", "Integration")]
-    public class AggregateSetWindowFieldsExamplesTests
+    public class AggregateSetWindowFieldsExamplesTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AggregateSetWindowFieldsExamplesTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         // these examples are taken from: https://www.mongodb.com/docs/manual/reference/operator/aggregation/setWindowFields/#examples
 
         [Fact]
         public void Use_documents_window_to_obtain_cumulative_quantity_for_each_state_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SetWindowFields);
+            _environment.RequireServer().Supports(Feature.SetWindowFields);
             var collection = Setup();
 
             var aggregate = collection
@@ -78,7 +94,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Use_documents_window_to_obtain_cumulative_quantity_for_each_year_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SetWindowFields);
+            _environment.RequireServer().Supports(Feature.SetWindowFields);
             var collection = Setup();
 
             var aggregate = collection
@@ -123,7 +139,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Use_documents_window_to_obtain_moving_average_quantity_for_each_year_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SetWindowFields);
+            _environment.RequireServer().Supports(Feature.SetWindowFields);
             var collection = Setup();
 
             var aggregate = collection
@@ -168,7 +184,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Use_documents_window_to_obtain_cumulative_and_maximum_quantity_for_each_year_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SetWindowFields);
+            _environment.RequireServer().Supports(Feature.SetWindowFields);
             var collection = Setup();
 
             var aggregate = collection
@@ -223,7 +239,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Range_window_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SetWindowFields);
+            _environment.RequireServer().Supports(Feature.SetWindowFields);
             var collection = Setup();
 
             var aggregate = collection
@@ -268,7 +284,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Use_a_time_range_window_with_a_positive_upper_bound_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SetWindowFields);
+            _environment.RequireServer().Supports(Feature.SetWindowFields);
             var collection = Setup();
 
             var aggregate = collection
@@ -314,7 +330,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Use_a_time_range_window_with_a_negative_upper_bound_example_should_work()
         {
-            RequireServer.Check().Supports(Feature.SetWindowFields);
+            _environment.RequireServer().Supports(Feature.SetWindowFields);
             var collection = Setup();
 
             var aggregate = collection
@@ -359,7 +375,7 @@ namespace MongoDB.Driver.Tests
 
         private IMongoCollection<CakeSales> Setup()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             var collection = database.GetCollection<CakeSales>("cakeSales");
 

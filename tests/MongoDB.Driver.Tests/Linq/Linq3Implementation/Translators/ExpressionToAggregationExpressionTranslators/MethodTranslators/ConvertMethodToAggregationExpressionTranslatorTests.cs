@@ -40,7 +40,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(10, ByteOrder.BigEndian, null, "MongoCommandException")]
         public void Convert_to_BsonBinaryData_from_int_should_work(int id, ByteOrder byteOrder, string expectedBase64, string expectedException)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -64,7 +64,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(10, ByteOrder.BigEndian, null, "MongoCommandException")]
         public void Convert_to_BsonBinaryData_from_long_should_work(int id, ByteOrder byteOrder, string expectedBase64, string expectedException)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -97,7 +97,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(10, ByteOrder.BigEndian, null, "MongoCommandException")]
         public void Convert_to_BsonBinaryData_from_double_should_work(int id, ByteOrder byteOrder, string expectedBase64, string expectedException)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -121,7 +121,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(6, ByteOrder.BigEndian, 42, null)]
         public void Convert_to_int_from_BsonBinaryData_should_work(int id, ByteOrder byteOrder, int expectedResult, string expectedException)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -144,7 +144,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(6, ByteOrder.BigEndian, (long)42, null)]
         public void Convert_to_long_from_BsonBinaryData_should_work(int id, ByteOrder byteOrder, long expectedResult, string expectedException)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -167,7 +167,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(5, ByteOrder.BigEndian, -2.5, null)]
         public void Convert_to_double_from_BsonBinaryData_should_work(int id, ByteOrder byteOrder, double expectedResult, string expectedException)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -271,7 +271,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData("base64", "hn3uUsMxSE6S0cVkebjmfg==")]
         public void Convert_with_format_should_be_rendered_correctly(string format, string expectedResult)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBinDataToFromString);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBinDataToFromString);
 
             const int id = 2;
             var collection = Fixture.Collection;
@@ -294,7 +294,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(5, ByteOrder.BigEndian, "wAQAAAAAAAA=")]
         public void Convert_with_byteOrder_should_be_rendered_correctly(int id, ByteOrder byteOrder, string expectedBase64)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -318,7 +318,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(BsonBinarySubType.UserDefined, 128)]
         public void Convert_with_subtype_should_be_rendered_correctly(BsonBinarySubType subType, int expectedSubTypeValue)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
 
             const int id = 3;
             var collection = Fixture.Collection;
@@ -487,7 +487,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         {
             if (expectedStage.Contains("byteOrder"))
             {
-                RequireServer.Check().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
+                TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBinDataToFromNumeric);
             }
 
             var collection = Fixture.Collection;
@@ -506,7 +506,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(22, ConvertBase.Hexadecimal, "21")]
         public void Convert_to_string_with_base_should_work(int id, ConvertBase @base, string expectedResult)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBaseConversion);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBaseConversion);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -529,7 +529,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(27, ConvertBase.Hexadecimal, 255)]
         public void Convert_to_int_with_base_should_work(int id, ConvertBase @base, int expectedResult)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorBaseConversion);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorBaseConversion);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -551,7 +551,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [InlineData(31, """[1,"two",3]""")]
         public void Convert_to_string_from_any_type_should_work(int id, string expectedResult)
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorAnyToString);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorAnyToString);
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()
@@ -571,7 +571,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Convert_to_BsonDocument_should_work()
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorStringToObjectOrArray);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorStringToObjectOrArray);
 
             const int id = 40;
             var collection = Fixture.Collection;
@@ -593,7 +593,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Convert_to_BsonDocument_with_options_should_work()
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorStringToObjectOrArray);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorStringToObjectOrArray);
 
             const int id = 40;
             var collection = Fixture.Collection;
@@ -615,7 +615,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Convert_to_BsonArray_should_work()
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorStringToObjectOrArray);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorStringToObjectOrArray);
 
             const int id = 41;
             var collection = Fixture.Collection;
@@ -637,7 +637,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Convert_to_BsonArray_with_options_should_work()
         {
-            RequireServer.Check().Supports(Feature.ConvertOperatorStringToObjectOrArray);
+            TestEnvironment.RequireServer().Supports(Feature.ConvertOperatorStringToObjectOrArray);
 
             const int id = 41;
             var collection = Fixture.Collection;

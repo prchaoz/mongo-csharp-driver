@@ -46,8 +46,12 @@ namespace MongoDB.Driver
         private readonly ReadConcern _readConcern = ReadConcern.Majority;
         private MockOperationExecutor _operationExecutor;
 
-        public MongoCollectionImplTests()
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public MongoCollectionImplTests(MongoServerFixture fixture)
         {
+            _fixture = fixture;
             var mockClient = new Mock<IMongoClient>();
             var mockCluster = new Mock<IClusterInternal>();
             mockClient.SetupGet(m => m.Cluster).Returns(mockCluster.Object);
@@ -392,18 +396,19 @@ namespace MongoDB.Driver
         public async Task AggregateToCollection_should_not_leak_session_when_cursor_is_disposed_without_iterating(
             [Values(false, true)] bool async)
         {
+            _environment = await _fixture.GetEnvironmentAsync();
             var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == "aggregate");
 
-            using var client = DriverTestConfiguration.CreateMongoClient(
+            using var client = _environment.CreateMongoClient(
                 (MongoClientSettings settings) =>
                 {
                     settings.MaxConnectionPoolSize = 1;
                     settings.ClusterConfigurator = c => c.Subscribe(eventCapturer);
                 });
 
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
-            var outCollectionName = DriverTestConfiguration.CollectionNamespace.CollectionName + "_out";
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
+            var outCollectionName = _fixture.CollectionNamespace.CollectionName + "_out";
             database.DropCollection(collection.CollectionNamespace.CollectionName);
             database.DropCollection(outCollectionName);
             collection.InsertOne(new BsonDocument("_id", 1));
@@ -3707,13 +3712,14 @@ namespace MongoDB.Driver
 
         [Fact]
         [Trait("Category", "Integration")]
-        public void Watch_should_support_full_document_with_duplicate_elements()
+        public async Task Watch_should_support_full_document_with_duplicate_elements()
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
 
-            var client = DriverTestConfiguration.Client;
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var client = _environment.Client;
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
             database.DropCollection(collection.CollectionNamespace.CollectionName); // ensure a clean collection state (e.g. no indexes)
             collection.InsertOne(new BsonDocument("_id", 1)); // ensure database exists
             database.DropCollection(collection.CollectionNamespace.CollectionName);

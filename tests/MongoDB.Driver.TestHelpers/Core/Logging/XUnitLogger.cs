@@ -17,7 +17,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions.Internal;
 using MongoDB.Driver.Core.Misc;
 
 namespace MongoDB.Driver.Core.TestHelpers.Logging
@@ -41,11 +40,23 @@ namespace MongoDB.Driver.Core.TestHelpers.Logging
                 throw new Exception($"Unsupported log state {state}");
             }
 
-            var formatterObject = (Func<object, Exception, string>)(Delegate)formatter;
+            // TState is a struct in newer versions of Microsoft.Extensions.Logging.Abstractions,
+            // so the formatter cannot be reinterpreted as a delegate that takes an object
+            Func<object, Exception, string> formatterObject = (s, e) => formatter((TState)s, e);
             _output.Log(logLevel, _category, keyValuePairs, exception, formatterObject);
         }
 
         public bool IsEnabled(LogLevel logLevel) => true;
         public IDisposable BeginScope<TState>(TState state) { return NullScope.Instance; }
+
+        // Microsoft.Extensions.Logging.Abstractions.Internal.NullScope is not public in newer versions of the package
+        private sealed class NullScope : IDisposable
+        {
+            public static NullScope Instance { get; } = new NullScope();
+
+            public void Dispose()
+            {
+            }
+        }
     }
 }

@@ -15,6 +15,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using MongoDB.TestHelpers.XunitExtensions;
@@ -28,37 +29,40 @@ namespace MongoDB.Driver.Tests.Communication.Security
     {
         private static readonly string __collectionName = "test";
 
+        private readonly MongoServerFixture _fixture;
         private MongoClientSettings _settings;
 
-        public PlainAuthenticationTests()
+        public PlainAuthenticationTests(MongoServerFixture fixture)
         {
-            _settings = MongoClientSettings.FromUrl(new MongoUrl(CoreTestConfiguration.ConnectionString.ToString()));
+            _fixture = fixture;
         }
 
         [Fact]
-        public void TestNoCredentials()
+        public async Task TestNoCredentials()
         {
             RequireEnvironment.Check().EnvironmentVariable("PLAIN_AUTH_TESTS_ENABLED");
+            await InitializeSettingsAsync();
             _settings.Credential = null;
             var client = new MongoClient(_settings);
 
             Assert.Throws<MongoCommandException>(() =>
             {
                 client
-                    .GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
+                    .GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
                     .GetCollection<BsonDocument>(__collectionName)
                     .CountDocuments(new BsonDocument());
             });
         }
 
         [Fact]
-        public void TestSuccessfulAuthentication()
+        public async Task TestSuccessfulAuthentication()
         {
             RequireEnvironment.Check().EnvironmentVariable("PLAIN_AUTH_TESTS_ENABLED");
+            await InitializeSettingsAsync();
             var client = new MongoClient(_settings);
 
             var result = client
-                .GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
+                .GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
                 .GetCollection<BsonDocument>(__collectionName)
                 .FindSync(new BsonDocument())
                 .ToList();
@@ -67,9 +71,10 @@ namespace MongoDB.Driver.Tests.Communication.Security
         }
 
         [Fact]
-        public void TestBadPassword()
+        public async Task TestBadPassword()
         {
             RequireEnvironment.Check().EnvironmentVariable("PLAIN_AUTH_TESTS_ENABLED");
+            await InitializeSettingsAsync();
             var currentCredential = _settings.Credential;
             _settings.Credential = MongoCredential.CreatePlainCredential(currentCredential.Source, currentCredential.Username, "wrongPassword");
 
@@ -78,11 +83,18 @@ namespace MongoDB.Driver.Tests.Communication.Security
             Assert.Throws<MongoAuthenticationException>(() =>
             {
                 client
-                    .GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName)
+                    .GetDatabase(_fixture.DatabaseNamespace.DatabaseName)
                     .GetCollection<BsonDocument>(__collectionName)
                     .FindSync(new BsonDocument())
                     .ToList();
             });
+        }
+
+        private async Task InitializeSettingsAsync()
+        {
+            // only the url of the server is needed, and only once the test is known to be enabled
+            var server = await _fixture.GetServerAsync();
+            _settings = MongoClientSettings.FromUrl(new MongoUrl(server.Url));
         }
     }
 }

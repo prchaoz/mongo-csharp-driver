@@ -16,6 +16,7 @@
 using System;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core;
@@ -29,11 +30,22 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class ReadPreferenceOnStandaloneTests : LoggableTestClass
+    public class ReadPreferenceOnStandaloneTests : LoggableTestClass, IAsyncLifetime
     {
-        public ReadPreferenceOnStandaloneTests(ITestOutputHelper output) : base(output)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ReadPreferenceOnStandaloneTests(MongoServerFixture fixture, ITestOutputHelper output) : base(output)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         [Theory]
         [ParameterAttributeData]
@@ -44,8 +56,8 @@ namespace MongoDB.Driver.Tests
                 e.CommandName.Equals("find") || e.CommandName.Equals("$query"));
             using (var client = CreateMongoClient(eventCapturer, ReadPreference.PrimaryPreferred))
             {
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
                 if (async)
                 {
@@ -72,7 +84,7 @@ namespace MongoDB.Driver.Tests
 
         // private methods
         private IMongoClient CreateMongoClient(EventCapturer eventCapturer, ReadPreference readPreference) =>
-            DriverTestConfiguration.CreateMongoClient((MongoClientSettings settings) =>
+            _environment.CreateMongoClient((MongoClientSettings settings) =>
             {
                 settings.ClusterConfigurator = c => c.Subscribe(eventCapturer);
                 settings.ReadPreference = readPreference;

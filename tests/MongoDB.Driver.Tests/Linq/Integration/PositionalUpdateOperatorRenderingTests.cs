@@ -26,6 +26,11 @@ namespace MongoDB.Driver.Tests.Linq.Integration;
 // Regression test for CSHARP-4079.
 public class PositionalUpdateOperatorRenderingTests : Linq3IntegrationTest
 {
+    public PositionalUpdateOperatorRenderingTests(MongoServerFixture fixture)
+        : base(fixture)
+    {
+    }
+
     [Fact]
     public void Positional_operator_with_negative_one_array_index_should_throw()
     {

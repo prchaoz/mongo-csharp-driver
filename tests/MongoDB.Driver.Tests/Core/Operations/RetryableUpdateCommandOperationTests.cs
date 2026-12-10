@@ -24,6 +24,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class RetryableUpdateCommandOperationTests : OperationTestBase
     {
+        public RetryableUpdateCommandOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Theory]
         [ParameterAttributeData]
         public void Let_get_and_set_should_work([Values(null, "{ name : 'name' }")] string let)

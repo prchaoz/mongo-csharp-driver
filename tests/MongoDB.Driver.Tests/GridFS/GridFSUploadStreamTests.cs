@@ -28,8 +28,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests.GridFS
 {
     [Trait("Category", "Integration")]
-    public class GridFSUploadStreamTests
+    public class GridFSUploadStreamTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public GridFSUploadStreamTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         // public methods
         [Theory]
         [ParameterAttributeData]
@@ -116,8 +131,8 @@ namespace MongoDB.Driver.Tests.GridFS
         // private methods
         private IGridFSBucket CreateBucket()
         {
-            var client = DriverTestConfiguration.Client;
-            var databaseNamespace = DriverTestConfiguration.DatabaseNamespace;
+            var client = _environment.Client;
+            var databaseNamespace = _fixture.DatabaseNamespace;
             var database = client.GetDatabase(databaseNamespace.DatabaseName);
             return new GridFSBucket(database);
         }

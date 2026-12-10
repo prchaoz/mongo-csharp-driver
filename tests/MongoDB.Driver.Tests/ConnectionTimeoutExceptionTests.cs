@@ -16,6 +16,7 @@
 using System;
 using System.IO;
 using System.Net.Sockets;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Clusters;
@@ -28,22 +29,36 @@ namespace MongoDB.Driver.Tests
 {
     // Regression test for CSHARP-3188.
     [Trait("Category", "Integration")]
-    public class ConnectionTimeoutExceptionTests
+    public class ConnectionTimeoutExceptionTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ConnectionTimeoutExceptionTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Theory]
         [ParameterAttributeData]
         public void Connection_timeout_should_throw_expected_exception([Values(false, true)] bool async)
         {
-            RequireServer
-                .Check()
+            _environment.RequireServer()
                 .Supports(Feature.AggregateFunction)
                 .ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet); // server sleep doesn't correctly work with sharded
 
             var socketTimeout = TimeSpan.FromMilliseconds(100);
-            var clientSettings = DriverTestConfiguration.GetClientSettings().Clone();
+            var clientSettings = _environment.GetClientSettings().Clone();
             clientSettings.SocketTimeout = socketTimeout;
 
-            using (var client = DriverTestConfiguration.CreateMongoClient(clientSettings))
+            using (var client = _environment.CreateMongoClient(clientSettings))
             {
                 var database = client.GetDatabase("db");
                 var collection = database.GetCollection<BsonDocument>("coll");

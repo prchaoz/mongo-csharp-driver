@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Linq.Linq3Implementation;
@@ -26,13 +27,28 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translators
 {
     [Trait("Category", "Integration")]
-    public class PredicateTranslatorValidationTests
+    public class PredicateTranslatorValidationTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public PredicateTranslatorValidationTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         private IMongoCollection<TestObject> _collection;
 
         private void Setup()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             _collection = database.GetCollection<TestObject>("testObject");
             database.DropCollection("testObject");

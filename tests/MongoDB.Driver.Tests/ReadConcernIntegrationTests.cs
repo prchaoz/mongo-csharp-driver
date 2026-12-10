@@ -14,6 +14,7 @@
  */
 
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core;
@@ -29,30 +30,41 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class ReadConcernIntegrationTests : LoggableTestClass
+    public class ReadConcernIntegrationTests : LoggableTestClass, IAsyncLifetime
     {
-        public ReadConcernIntegrationTests(ITestOutputHelper output) : base(output)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ReadConcernIntegrationTests(MongoServerFixture fixture, ITestOutputHelper output) : base(output)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         [Fact]
         public void Find_with_snapshot_session_and_non_default_collection_readConcern_should_not_produce_duplicate_readConcern()
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .Supports(Feature.SnapshotReads)
                 .ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
 
             var eventCapturer = new EventCapturer()
                 .Capture<CommandStartedEvent>(e => e.CommandName == "find");
 
-            using var client = DriverTestConfiguration.CreateMongoClient(
+            using var client = _environment.CreateMongoClient(
                 settings =>
                 {
                     settings.ClusterConfigurator = c => c.Subscribe(eventCapturer);
                     settings.LoggingSettings = LoggingSettings;
                 });
 
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
             var collection = database
                 .GetCollection<BsonDocument>("snapshot_readconcern_test")
                 .WithReadConcern(ReadConcern.Local);

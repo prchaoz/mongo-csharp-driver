@@ -57,7 +57,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
 {
     [Trait("Category", "CSFLE")]
     [Trait("Category", "Integration")]
-    public class ClientEncryptionProseTests : LoggableTestClass
+    public class ClientEncryptionProseTests : LoggableTestClass, IAsyncLifetime
     {
         #region static
         private static readonly CollectionNamespace __collCollectionNamespace = CollectionNamespace.FromFullName("db.coll");
@@ -80,16 +80,27 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
                   }
             }";
 
-        private readonly IClusterInternal _cluster;
+        private IClusterInternal _cluster;
 
         // public constructors
-        public ClientEncryptionProseTests(ITestOutputHelper testOutputHelper)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ClientEncryptionProseTests(MongoServerFixture fixture, ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
-            _cluster = CoreTestConfiguration.Cluster;
-
-            CoreTestConfiguration.SkipMongocryptdTests_SERVER_106469(checkForSharedLib: true);
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            _cluster = _environment.Cluster;
+
+            _environment.SkipMongocryptdTests_SERVER_106469(checkForSharedLib: true);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         // public methods
         [Theory]
@@ -99,7 +110,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
             [Range(1, 4)] int testCase,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Supports(Feature.Csfle2QEv2).ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
+            _environment.RequireServer().Supports(Feature.Csfle2QEv2).ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
 
             using (var client = ConfigureClient())
             using (var clientEncryption = ConfigureClientEncryption(client, kmsProviderNames: kmsProvider))
@@ -465,10 +476,10 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
                         return ConfigureClientEncrypted(kmsProviderFilter: kmsProvider, bypassQueryAnalysis: true, extraOptions: extraOptions);
                     case BypassSpawningMongocryptd.SharedLibrary:
                         {
-                            RequireServer.Check().Supports(Feature.Csfle2).ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
+                            _environment.RequireServer().Supports(Feature.Csfle2).ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
                             RequireEnvironment.Check().EnvironmentVariable("CRYPT_SHARED_LIB_PATH", isDefined: true, allowEmpty: false);
                             var clientEncryptedSchema = new BsonDocument("db.coll", JsonFileReader.Instance.Documents["external.external-schema.json"]);
-                            var cryptSharedPath = CoreTestConfiguration.GetCryptSharedLibPath();
+                            var cryptSharedPath = DriverTestEnvironment.GetCryptSharedLibPath();
                             Ensure.That(File.Exists(cryptSharedPath), $"Shared library path {cryptSharedPath} is not valid.");
                             var effectiveExtraOptions = new Dictionary<string, object>(extraOptions)
                             {
@@ -486,7 +497,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
         [Fact]
         public void ConcreteTypeDeserializationTest()
         {
-            RequireServer.Check().Supports(Feature.Csfle2QEv2).ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
+            _environment.RequireServer().Supports(Feature.Csfle2QEv2).ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
 
             using var client = ConfigureClient(keyVaultNamespace: __keyVaultCollectionNamespace, kmsProviders: EncryptionTestHelper.GetKmsProviders("local"));
             using var clientEncryption = ConfigureClientEncryption(client, kmsProviderNames: "local");
@@ -1298,7 +1309,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
                                     ""failCommands"": [ ""aggregate"" ]
                                 }
                             }");
-                            using (FailPoint.Configure(failPointCommand))
+                            using (FailPoint.Configure(_environment, failPointCommand))
                             {
                                 var exception = Record.Exception(() => Aggregate(decryptionEventsCollection, async));
                                 exception.Should().BeOfType<MongoCommandException>();
@@ -1321,7 +1332,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
                                     ""failCommands"" : [ ""aggregate"" ]
                                 }
                             }");
-                            using (FailPoint.Configure(failPointCommand))
+                            using (FailPoint.Configure(_environment, failPointCommand))
                             {
                                 var exception = Record.Exception(() => Aggregate(decryptionEventsCollection, async));
                                 exception.Should().BeOfType<MongoConnectionException>().Which.IsNetworkException.Should().BeTrue();
@@ -1374,7 +1385,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
             // CSHARP-4606: Skip all fle2v2 tests on Mac until https://jira.mongodb.org/browse/SERVER-69563 propagates to EG Macs.
             RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.MacOS);
 
-            RequireServer.Check().Supports(Feature.Csfle2QEv2).ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
+            _environment.RequireServer().Supports(Feature.Csfle2QEv2).ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
 
             var encryptedFields = JsonFileReader.Instance.Documents["etc.data.encryptedFields.json"];
             var encryptedFieldsC10 = JsonFileReader.Instance.Documents["etc.data.encryptedFields-c10.json"];
@@ -1495,7 +1506,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
             IMongoClient externalKeyVaultClient = null;
             if (withExternalKeyVault)
             {
-                var externalKeyVaultClientSettings = DriverTestConfiguration.GetClientSettings().Clone();
+                var externalKeyVaultClientSettings = _environment.GetClientSettings().Clone();
                 externalKeyVaultClientSettings.Credential = MongoCredential.FromComponents(null, null, "fake-user", "fake-pwd");
                 externalKeyVaultClient = new MongoClient(externalKeyVaultClientSettings);
             }
@@ -2292,7 +2303,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
             // CSHARP-4606: Skip all fle2v2 tests on Mac until https://jira.mongodb.org/browse/SERVER-69563 propagates to EG Macs.
             RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.MacOS);
 
-            RequireServer.Check()
+            _environment.RequireServer()
                 .Supports(Feature.Csfle2QEv2RangeAlgorithm)
                 .ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
 
@@ -2300,7 +2311,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
             {
                 // Tests for ``DecimalNoPrecision`` must only run against a replica set.
                 // ``DecimalNoPrecision`` queries are expected to take a long time and may exceed the default mongos timeout.
-                RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet);
+                _environment.RequireServer().ClusterTypes(ClusterType.ReplicaSet);
             }
 
             var encryptedFields = JsonFileReader.Instance.Documents[$"etc.data.range-encryptedFields-{rangeType}.json"];
@@ -2558,7 +2569,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
             [Values("local", "aws", "azure", "gcp", "kmip")] string dstProvider,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Supports(Feature.Csfle2);
+            _environment.RequireServer().Supports(Feature.Csfle2);
 
             // The test description requires configuring all kmsProviders in setup, but leaving only related to the provided income arguments
             // to avoid restrictions on kmip mocking setup for unrelated to kmip tests
@@ -2617,7 +2628,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
         [Fact]
         public void TestLookup()
         {
-            RequireServer.Check().Supports(Feature.Csfle2QEv2Lookup)
+            _environment.RequireServer().Supports(Feature.Csfle2QEv2Lookup)
                 .ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
 
             TestLookupSetup();
@@ -2791,7 +2802,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
         [Fact]
         public void TestLookupUnsupported()
         {
-            RequireServer.Check().Supports(Feature.Csfle2QEv2).DoesNotSupport(Feature.Csfle2QEv2Lookup)
+            _environment.RequireServer().Supports(Feature.Csfle2QEv2).DoesNotSupport(Feature.Csfle2QEv2Lookup)
                 .ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
 
             TestLookupSetup();
@@ -2836,7 +2847,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
         [Fact]
         public void TestLookupQeJoinsNonCsfleSchema()
         {
-            RequireServer.Check().Supports(Feature.Csfle2QEv2LookupNonCsfleSchema)
+            _environment.RequireServer().Supports(Feature.Csfle2QEv2LookupNonCsfleSchema)
                 .ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
 
             TestLookupSetup();
@@ -2880,7 +2891,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
             [Values(1, 2, 3, 4, 7, 8, 9)] int testCase,
             [Values(true, false)] bool async)
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .Supports(Feature.Csfle2QEv2StringAlgorithm)
                 .ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
 
@@ -2895,7 +2906,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
             [Values(5, 6, 10, 11)] int testCase,
             [Values(true, false)] bool async)
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .Supports(Feature.Csfle2QEv2StringAlgorithm)
                 .ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded, ClusterType.LoadBalanced);
 
@@ -3468,7 +3479,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
                 configuredSettings.AutoEncryptionOptions = autoEncryptionOptionsConfigurator.Invoke(configuredSettings.AutoEncryptionOptions);
             }
 
-            return DriverTestConfiguration.CreateMongoClient(configuredSettings);
+            return _environment.CreateMongoClient(configuredSettings);
         }
 
         private MongoClientSettings ConfigureClientEncryptedSettings(
@@ -3667,7 +3678,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
                 writeConcern,
                 readConcern);
 
-            return DriverTestConfiguration.CreateMongoClient(mongoClientSettings);
+            return _environment.CreateMongoClient(mongoClientSettings);
         }
 
         private MongoClientSettings CreateMongoClientSettings(
@@ -3684,7 +3695,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
             ReadConcern readConcern = null,
             bool? retryReads = null)
         {
-            var mongoClientSettings = DriverTestConfiguration.GetClientSettings().Clone();
+            var mongoClientSettings = _environment.GetClientSettings().Clone();
             if (eventCapturer != null)
             {
                 mongoClientSettings.ClusterConfigurator = builder => builder.Subscribe(eventCapturer);
@@ -3722,7 +3733,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
                     extraOptions = new Dictionary<string, object>();
                 }
 
-                EncryptionTestHelper.ConfigureDefaultExtraOptions(extraOptions);
+                EncryptionTestHelper.ConfigureDefaultExtraOptions(_environment, extraOptions);
 
                 var schemaMap = GetSchemaMapIfNotNull(schemaMapDocument);
 
@@ -3754,8 +3765,8 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption.prose_tests
 
         private void DropCollection(CollectionNamespace collectionNamespace, BsonDocument encryptedFields = null)
         {
-            var operation = DropCollectionOperation.CreateEncryptedDropCollectionOperationIfConfigured(collectionNamespace, encryptedFields, CoreTestConfiguration.MessageEncoderSettings, configureDropCollectionConfigurator: null);
-            using (var session = CoreTestConfiguration.StartSession(_cluster))
+            var operation = DropCollectionOperation.CreateEncryptedDropCollectionOperationIfConfigured(collectionNamespace, encryptedFields, _environment.MessageEncoderSettings, configureDropCollectionConfigurator: null);
+            using (var session = DriverTestEnvironment.StartSession(_cluster))
             using (var operationContext = new OperationContext(session))
             using (var binding = new WritableServerBinding(_cluster))
             using (var bindingHandle = new ReadWriteBindingHandle(binding))

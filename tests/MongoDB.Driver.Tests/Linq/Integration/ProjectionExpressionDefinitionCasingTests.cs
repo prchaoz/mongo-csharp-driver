@@ -27,6 +27,11 @@ namespace MongoDB.Driver.Tests.Linq.Integration
     // Regression test for CSHARP-5162.
     public class ProjectionExpressionDefinitionCasingTests : Linq3IntegrationTest
     {
+        public ProjectionExpressionDefinitionCasingTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Builders_Projection_Expression_with_camel_casing_should_work()
         {

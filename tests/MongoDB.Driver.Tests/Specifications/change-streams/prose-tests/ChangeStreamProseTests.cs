@@ -14,6 +14,7 @@
  */
 
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Clusters;
@@ -26,25 +27,36 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests.Specifications.change_streams.prose_tests
 {
     [Trait("Category", "Integration")]
-    public class ChangeStreamProseTests : LoggableTestClass
+    public class ChangeStreamProseTests : LoggableTestClass, IAsyncLifetime
     {
-        public ChangeStreamProseTests(ITestOutputHelper testOutputHelper)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ChangeStreamProseTests(MongoServerFixture fixture, ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         [Fact]
         public void ChangeStream_events_should_be_split_using_changeStreamSplitLargeEvent()
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .Supports(Feature.ChangeStreamSplitEventStage)
                 .ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
 
             const int dataLength = 10 * 1024 * 1024;
 
-            var collectionName = DriverTestConfiguration.CollectionNamespace.CollectionName;
-            using var client = DriverTestConfiguration.CreateMongoClient();
-            var db = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+            var collectionName = _fixture.CollectionNamespace.CollectionName;
+            using var client = _environment.CreateMongoClient();
+            var db = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
             db.DropCollection(collectionName);
             db.CreateCollection(collectionName, new() { ChangeStreamPreAndPostImagesOptions = new ChangeStreamPreAndPostImagesOptions() { Enabled = true } });
             var collection = db.GetCollection<BsonDocument>(collectionName);

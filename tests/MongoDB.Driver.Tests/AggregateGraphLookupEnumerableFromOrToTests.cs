@@ -14,6 +14,7 @@
  */
 
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
@@ -22,13 +23,28 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class AggregateGraphLookupEnumerableFromOrToTests
+    public class AggregateGraphLookupEnumerableFromOrToTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AggregateGraphLookupEnumerableFromOrToTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         // public methods
         [Fact]
         public void GraphLookup_with_many_to_one_parameters_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             var database = GetDatabase();
             var collectionName = "collectionManyToOne";
             EnsureTestDataManyToOne(database, collectionName);
@@ -69,7 +85,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_with_one_to_many_parameters_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             var database = GetDatabase();
             var collectionName = "collectionOneToMany";
             EnsureTestDataOneToMany(database, collectionName);
@@ -110,7 +126,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_with_one_to_one_parameters_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             var database = GetDatabase();
             var collectionName = "collectionOneToOne";
             EnsureTestDataOneToOne(database, collectionName);
@@ -187,8 +203,8 @@ namespace MongoDB.Driver.Tests
 
         private IMongoDatabase GetDatabase()
         {
-            var client = DriverTestConfiguration.Client;
-            var databaseName = CoreTestConfiguration.DatabaseNamespace.DatabaseName;
+            var client = _environment.Client;
+            var databaseName = _fixture.DatabaseNamespace.DatabaseName;
             return client.GetDatabase(databaseName);
         }
 

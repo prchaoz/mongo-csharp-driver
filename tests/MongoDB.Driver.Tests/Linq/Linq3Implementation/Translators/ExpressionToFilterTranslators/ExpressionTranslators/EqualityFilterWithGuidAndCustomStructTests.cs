@@ -31,6 +31,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4332.
     public class EqualityFilterWithGuidAndCustomStructTests : Linq3IntegrationTest
     {
+        public EqualityFilterWithGuidAndCustomStructTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         private static readonly (Expression<Func<Document, bool>> Predicate, string ExpectedFilter)[] __testCases;
 
         static EqualityFilterWithGuidAndCustomStructTests()

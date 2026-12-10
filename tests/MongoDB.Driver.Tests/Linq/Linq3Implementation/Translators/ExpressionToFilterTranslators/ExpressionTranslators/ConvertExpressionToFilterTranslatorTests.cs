@@ -22,6 +22,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     public class ConvertExpressionToFilterTranslatorTests : Linq3IntegrationTest
     {
+        public ConvertExpressionToFilterTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Filter_using_convert_underlying_type_to_enum_should_work()
         {

@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -28,8 +29,27 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class AggregateFluentGraphLookupWithEmployeeCollectionTests
+    public class AggregateFluentGraphLookupWithEmployeeCollectionTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AggregateFluentGraphLookupWithEmployeeCollectionTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            var databaseNamespace = _fixture.DatabaseNamespace;
+            __database = _environment.Client.GetDatabase(databaseNamespace.DatabaseName);
+            __employeesCollection = __database.GetCollection<Employee>("employees");
+            __ensureTestData ??= new Lazy<bool>(CreateTestData);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         #region static
         // private static fields
         private static IMongoDatabase __database;
@@ -37,15 +57,6 @@ namespace MongoDB.Driver.Tests
         private static Lazy<bool> __ensureTestData;
 
         private static Employee __dev, __eliot, __ron, __andrew, __asya, __dan;
-
-        // static constructor
-        static AggregateFluentGraphLookupWithEmployeeCollectionTests()
-        {
-            var databaseNamespace = DriverTestConfiguration.DatabaseNamespace;
-            __database = DriverTestConfiguration.Client.GetDatabase(databaseNamespace.DatabaseName);
-            __employeesCollection = __database.GetCollection<Employee>("employees");
-            __ensureTestData = new Lazy<bool>(CreateTestData);
-        }
 
         // private static methods
         private static bool CreateTestData()
@@ -98,7 +109,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var subject = __employeesCollection.Aggregate();
             var connectFromField = (FieldDefinition<Employee, string>)"ReportsTo";
@@ -153,7 +164,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_with_restrictSearchWithMatch_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var subject = __employeesCollection.Aggregate();
             var connectFromField = (FieldDefinition<Employee, string>)"ReportsTo";
@@ -208,7 +219,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_with_expressions_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var subject = __employeesCollection.Aggregate();
 
@@ -255,7 +266,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void GraphLookup_untyped_based_should_return_expected_result()
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var subject = __employeesCollection.Aggregate();
 

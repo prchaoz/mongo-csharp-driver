@@ -24,6 +24,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-5188.
     public class SelectGetTypeEqualsTypeofComparisonTests : Linq3IntegrationTest
     {
+        public SelectGetTypeEqualsTypeofComparisonTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Select_GetType_equals_C_should_work()
         {

@@ -14,6 +14,7 @@
  */
 
 using System.Linq;
+using System.Threading.Tasks;
 using MongoDB.Bson;
 using Xunit;
 
@@ -21,8 +22,23 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     [Trait("Category", "Integration")]
     // Regression test for CSHARP-3940.
-    public class BsonDocumentIndexerFieldAccessFilterAndProjectionTests
+    public class BsonDocumentIndexerFieldAccessFilterAndProjectionTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public BsonDocumentIndexerFieldAccessFilterAndProjectionTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void Where_comparing_field_name_to_constant_should_work()
         {
@@ -507,7 +523,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 
         private IMongoCollection<BsonDocument> GetCollection()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("test");
             return database.GetCollection<BsonDocument>("test");
         }

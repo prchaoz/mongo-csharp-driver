@@ -22,19 +22,22 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
     public class UnifiedAssertCollectionNotExistsOperation : IUnifiedSpecialTestOperation
     {
         private readonly string _collectionName;
+        private readonly DriverTestEnvironment _environment;
         private readonly string _databaseName;
 
         public UnifiedAssertCollectionNotExistsOperation(
+            DriverTestEnvironment environment,
             string databaseName,
             string collectionName)
         {
+            _environment = environment;
             _databaseName = databaseName;
             _collectionName = collectionName;
         }
 
         public void Execute()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var collectionNames = client.GetDatabase(_databaseName).ListCollectionNames().ToList();
 
             collectionNames.Should().NotContain(_collectionName);
@@ -43,6 +46,13 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
 
     public class UnifiedAssertCollectionNotExistsOperationBuilder
     {
+        private readonly DriverTestEnvironment _environment;
+
+        public UnifiedAssertCollectionNotExistsOperationBuilder(DriverTestEnvironment environment)
+        {
+            _environment = environment;
+        }
+
         public UnifiedAssertCollectionNotExistsOperation Build(BsonDocument arguments)
         {
             string collectionName = null;
@@ -63,7 +73,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
                 }
             }
 
-            return new UnifiedAssertCollectionNotExistsOperation(databaseName, collectionName);
+            return new UnifiedAssertCollectionNotExistsOperation(_environment, databaseName, collectionName);
         }
     }
 }

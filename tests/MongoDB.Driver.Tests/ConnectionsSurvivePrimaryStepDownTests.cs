@@ -16,6 +16,7 @@
 using System;
 using System.Linq;
 using System.Net;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core;
@@ -30,8 +31,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class ConnectionsSurvivePrimaryStepDownTests
+    public class ConnectionsSurvivePrimaryStepDownTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ConnectionsSurvivePrimaryStepDownTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         private readonly string _collectionName = "step-down";
         private readonly string _databaseName = "step-down";
 
@@ -43,7 +59,7 @@ namespace MongoDB.Driver.Tests
                 ServerErrorCode.InterruptedAtShutdown)] // 11600
             int errorCode)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            _environment.RequireServer().ClusterType(ClusterType.ReplicaSet);
 
             var eventCapturer = new EventCapturer()
                 .Capture<ConnectionPoolClearedEvent>()
@@ -76,7 +92,7 @@ namespace MongoDB.Driver.Tests
         [ParameterAttributeData]
         public void Connection_pool_should_not_be_cleared_when_replSetStepDown_and_GetMore([Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet).ReplicaSetDataBearingMembers(2);
+            _environment.RequireServer().ClusterType(ClusterType.ReplicaSet).ReplicaSetDataBearingMembers(2);
 
             var eventCapturer = new EventCapturer().Capture<ConnectionPoolClearedEvent>();
             using (var client = CreateMongoClient(eventCapturer))
@@ -131,7 +147,7 @@ namespace MongoDB.Driver.Tests
                 secondarySettings.DirectConnection = true;
                 var secondaryDnsEndpoint = (DnsEndPoint)secondaryEndpoint;
                 secondarySettings.Server = new MongoServerAddress(secondaryDnsEndpoint.Host, secondaryDnsEndpoint.Port);
-                using (var secondaryClient = DriverTestConfiguration.CreateMongoClient(secondarySettings))
+                using (var secondaryClient = _environment.CreateMongoClient(secondarySettings))
                 {
                     var adminDatabase = secondaryClient.GetDatabase(DatabaseNamespace.Admin.DatabaseName);
                     adminDatabase.RunCommand<BsonDocument>(command);
@@ -142,7 +158,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Connection_pool_should_work_as_expected_when_NonPrimary_exception()
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            _environment.RequireServer().ClusterType(ClusterType.ReplicaSet);
 
             var eventCapturer = new EventCapturer()
                 .Capture<ConnectionPoolClearedEvent>()
@@ -172,11 +188,11 @@ namespace MongoDB.Driver.Tests
         private FailPoint ConfigureFailPoint(int errorCode)
         {
             var args = BsonDocument.Parse($"{{ mode : {{ times : 1 }}, data : {{ failCommands : [\"insert\"], errorCode : {errorCode} }} }}");
-            return FailPoint.Configure("failCommand", args);
+            return FailPoint.Configure(_environment, "failCommand", args);
         }
 
         private IMongoClient CreateMongoClient(EventCapturer capturedEvents) =>
-            DriverTestConfiguration.CreateMongoClient(
+            _environment.CreateMongoClient(
                 settings =>
                 {
                     settings.HeartbeatInterval = TimeSpan.FromMilliseconds(5); // the default value for spec tests

@@ -28,6 +28,11 @@ namespace MongoDB.Driver.Tests
     // Regression test for CSHARP-4172.
     public class CustomEnumSerializerInQueryTests : Linq3IntegrationTest
     {
+        public CustomEnumSerializerInQueryTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Find_uses_the_expected_serializer()
         {

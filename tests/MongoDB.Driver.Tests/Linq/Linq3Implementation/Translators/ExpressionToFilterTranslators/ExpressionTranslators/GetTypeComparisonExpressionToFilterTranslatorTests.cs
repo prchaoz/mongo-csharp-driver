@@ -24,6 +24,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 {
     public class GetTypeComparisonExpressionToFilterTranslatorTests : Linq3IntegrationTest
     {
+        public GetTypeComparisonExpressionToFilterTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Hierarchical_documents_should_be_serialized_as_expected()
         {

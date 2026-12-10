@@ -28,6 +28,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class DropIndexOperationTests : OperationTestBase
     {
+        public DropIndexOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         // test methods
         [Fact]
         public void CollectionNamespace_get_should_return_expected_result()
@@ -239,7 +244,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
 
             using (var binding = CreateReadWriteBinding())
@@ -257,7 +262,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureIndexExists();
             var indexName = "x_1";
             var subject = new DropIndexOperation(_collectionNamespace, indexName, _messageEncoderSettings);
@@ -289,11 +294,11 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_throw_when_maxTime_is_exceeded(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
             var indexName = "x_1";
             var subject = new DropIndexOperation(_collectionNamespace, indexName, _messageEncoderSettings) { MaxTime = TimeSpan.FromSeconds(9001) };
 
-            using (var failPoint = FailPoint.ConfigureAlwaysOn(FailPointName.MaxTimeAlwaysTimeout))
+            using (var failPoint = FailPoint.ConfigureAlwaysOn(TestEnvironment, FailPointName.MaxTimeAlwaysTimeout))
             {
                 using var session = OperationTestHelper.CreateSession();
                 using var operationContext = new OperationContext(session);
@@ -310,7 +315,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterType(ClusterType.ReplicaSet);
             EnsureIndexExists();
             var indexName = "x_1";
             var subject = new DropIndexOperation(_collectionNamespace, indexName, _messageEncoderSettings)
@@ -328,7 +333,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureIndexExists();
             var indexName = "x_1";
             var subject = new DropIndexOperation(_collectionNamespace, indexName, _messageEncoderSettings);
@@ -340,7 +345,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             EnsureIndexExists();
             var subject = new DropIndexOperation(_collectionNamespace, "x_1", _messageEncoderSettings);
 

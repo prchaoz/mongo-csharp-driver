@@ -15,6 +15,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using Xunit;
 
@@ -25,8 +26,16 @@ namespace MongoDB.Driver.SmokeTests.Sdk
     /// Methods tested in this class used to be compiled as LINQ methods, but with net10.0 with C# 14 they will be resolved to MemoryExtensions methods.
     /// </summary>
     [Trait("Category", "Integration")]
-    public class ArrayMethodTests
+    public class ArrayMethodTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private string _connectionString;
+
+        public ArrayMethodTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void ArrayContains_should_work() =>
             RunTestCase(collection =>
@@ -51,7 +60,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
 
         private void RunTestCase(Action<IMongoCollection<Model>> testCase)
         {
-            var client = new MongoClient(InfrastructureUtilities.MongoUri);
+            var client = new MongoClient(_connectionString);
             var database = client.GetDatabase("arraymethodtests_smoke_" + Guid.NewGuid().ToString("N"));
 
             try
@@ -74,5 +83,12 @@ namespace MongoDB.Driver.SmokeTests.Sdk
             public int Id { get; set; }
             public int[] Array { get; set; }
         }
+
+        public async Task InitializeAsync()
+        {
+            _connectionString = await _fixture.GetConnectionStringAsync().ConfigureAwait(false);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
     }
 }

@@ -49,7 +49,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Should_translate_static_regex_isMatch()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var collection = Fixture.Collection;
             var queryable = collection.AsQueryable()

@@ -32,6 +32,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
 {
     public class AggregateProjectTranslatorTests : IntegrationTestBase
     {
+        public AggregateProjectTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Should_translate_using_non_anonymous_type_with_default_constructor()
         {
@@ -57,7 +62,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_abs()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var result = Project(x => new { Result = Math.Abs(x.C.E.F) });
 
             result.Projection.Should().Be("{ Result: { \"$abs\": \"$C.E.F\" }, _id: 0 }");
@@ -88,7 +93,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_allElementsTrue()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.All(g => g.E.F > 30) });
 
@@ -100,7 +105,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_anyElementTrue()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Any() });
 
@@ -112,7 +117,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_anyElementTrue_with_predicate()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Any(g => g.E.F > 40) });
 
@@ -124,7 +129,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_anyElementTrue_using_Contains()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.L.Contains(5) });
 
@@ -136,7 +141,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_anyElementTrue_using_Contains_on_a_local_collection()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var local = new[] { 11, 33, 55 };
             var result = Project(x => new { Result = local.Contains(x.C.E.F) });
@@ -169,7 +174,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_a_constant_ElementAt()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.ElementAt(1) });
 
@@ -181,7 +186,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_a_constant_indexer()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M[1] });
 
@@ -193,7 +198,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_a_constant_get_Item()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.O[1] });
 
@@ -205,7 +210,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_a_variable_ElementAt()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = (int?)x.M.ElementAt(x.T["one"]) });
 
@@ -217,7 +222,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_a_variable_indexer()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = (int?)x.M[x.T["one"]] });
 
@@ -229,7 +234,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_a_variable_get_Item()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = (long?)x.O[x.T["one"]] });
 
@@ -241,7 +246,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_a_constant_ElementAt_followed_by_a_field()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.ElementAt(1).D });
 
@@ -253,7 +258,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_a_variable_ElementAt_followed_by_a_field()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.ElementAt(x.T["one"]).D });
 
@@ -265,7 +270,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_First()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.First() });
 
@@ -277,7 +282,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_First_followed_by_a_field()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.First().D });
 
@@ -289,7 +294,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_Last()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Last() });
 
@@ -301,7 +306,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_arrayElemAt_using_Last_followed_by_a_field()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Last().D });
 
@@ -313,7 +318,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_avg()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Average() });
 
@@ -325,7 +330,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_avg_with_selector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Average(g => g.E.F) });
 
@@ -347,7 +352,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_ceil()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = Math.Ceiling(x.U) });
 
@@ -379,7 +384,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_concat()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.A + x.B });
 
@@ -391,7 +396,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_concat_flattened()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.A + " " + x.B });
 
@@ -403,7 +408,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_concatArrays()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Concat(x.L) });
 
@@ -435,7 +440,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_dateToString()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.J.ToString("%Y-%m-%d") });
 
@@ -537,7 +542,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_exp()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = Math.Exp(x.C.E.F) });
 
@@ -549,7 +554,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_floor()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = Math.Floor(x.U) });
 
@@ -591,7 +596,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_indexOfBytes()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.A.IndexOfBytes("e") });
             result.Projection.Should().Be("{ Result: { \"$indexOfBytes\": [\"$A\", \"e\"] }, _id: 0 }");
@@ -609,7 +614,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_indexOfCP()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.A.IndexOf('e') });
             result.Projection.Should().Be("{ Result: { \"$indexOfCP\": [\"$A\", \"e\"] }, _id: 0 }");
@@ -669,7 +674,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_literal_when_a_constant_strings_begins_with_a_dollar()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.A == "$1" });
 
@@ -681,7 +686,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_ln()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = Math.Log(x.C.E.F) });
 
@@ -693,7 +698,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_log()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = Math.Log(x.C.E.F, 11) });
 
@@ -705,7 +710,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_log10()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = Math.Log10(x.C.E.F) });
 
@@ -727,7 +732,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_map_with_document()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Select(g => g.D + "0") });
 
@@ -739,7 +744,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_map_with_value()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.C.E.I.Select(i => i + "0") });
 
@@ -751,7 +756,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_max()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Max() });
 
@@ -763,7 +768,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_max_with_selector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Max(g => g.E.F) });
 
@@ -775,7 +780,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_millisecond()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.J.Millisecond });
 
@@ -787,7 +792,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_min()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Min() });
 
@@ -799,7 +804,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_min_with_selector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Min(g => g.E.F) });
 
@@ -861,7 +866,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_new_DateTime()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = new DateTime(x.Id, 11, 12) });
             result.Projection.Should().Be("{ Result: { \"$dateFromParts\": { \"year\": \"$_id\", \"month\": 11, \"day\": 12 } }, _id: 0 }");
@@ -939,7 +944,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_DateTime_parse()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = DateTime.Parse(x.V) });
 
@@ -951,7 +956,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_pow()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = Math.Pow(x.C.E.F, 5) });
 
@@ -963,7 +968,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_range()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = Enumerable.Range(x.C.E.F, 3) });
 
@@ -975,7 +980,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_reduce()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Aggregate((a, b) => a + b) });
             var projection1 =
@@ -1096,7 +1101,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_reverse()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = ((IEnumerable<int>)x.M).Reverse() });
 
@@ -1118,7 +1123,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_size_greater_than_zero_from_any()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Any() });
 
@@ -1130,7 +1135,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_size_from_an_array()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Length });
 
@@ -1142,7 +1147,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_size_from_Count_extension_method()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Count() });
 
@@ -1154,7 +1159,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_size_from_LongCount_extension_method()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.LongCount() });
 
@@ -1166,7 +1171,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_size_from_Count_property_on_Generic_ICollection()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.L.Count });
 
@@ -1178,7 +1183,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_set_difference()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.C.E.I.Except(new[] { "it", "not in here" }) });
 
@@ -1190,7 +1195,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_set_difference_reversed()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = new[] { "it", "not in here" }.Except(x.C.E.I) });
 
@@ -1202,7 +1207,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_set_equals()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.L.SetEquals(new[] { 1, 3, 5 }) });
 
@@ -1214,7 +1219,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_set_equals_reversed()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var set = new HashSet<int>(new[] { 1, 3, 5 });
 
             var result = Project(x => new { Result = set.SetEquals(x.L) });
@@ -1227,7 +1232,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_set_intersection()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.C.E.I.Intersect(new[] { "it", "not in here" }) });
 
@@ -1239,7 +1244,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_set_intersection_reversed()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = new[] { "it", "not in here" }.Intersect(x.C.E.I) });
 
@@ -1251,7 +1256,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_set_is_subset()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.L.IsSubsetOf(new[] { 1, 3, 5 }) });
 
@@ -1263,7 +1268,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_set_is_subset_reversed()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             var set = new HashSet<int>(new[] { 1, 3, 5 });
 
             var result = Project(x => new { Result = set.IsSubsetOf(x.L) });
@@ -1276,7 +1281,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_set_union()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.C.E.I.Union(new[] { "it", "not in here" }) });
 
@@ -1288,7 +1293,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_set_union_reversed()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = new[] { "it", "not in here" }.Union(x.C.E.I) });
 
@@ -1300,7 +1305,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_sqrt()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = Math.Sqrt(x.C.E.F) });
 
@@ -1322,7 +1327,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_trunc()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = Math.Truncate(x.U) });
 
@@ -1334,7 +1339,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_where_to_filter()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Where(c => c.E.F == 33) });
 
@@ -1347,7 +1352,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_where_then_select_to_filter_then_map()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Where(c => c.E.F == 33).Select(c => c.D) });
 
@@ -1360,7 +1365,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_select_then_where_to_map_then_filter()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Select(c => c.D).Where(c => c == "Don't") });
 
@@ -1373,7 +1378,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_select_with_an_anonymous_type_then_where_to_map_then_filter()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Select(c => new { c.D, c.E.F }).Where(c => c.F == 33) });
 
@@ -1387,7 +1392,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_strLenBytes()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.A.StrLenBytes() });
 
@@ -1399,7 +1404,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_strLenCP()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.A.Length });
 
@@ -1411,7 +1416,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_split()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
 #if NET472
             /* for implementations that don't support omitted optional parameters in expression trees
@@ -1437,7 +1442,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_stdDevPop()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.StandardDeviationPopulation() });
 
@@ -1449,7 +1454,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_stdDevPop_with_selector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.StandardDeviationPopulation(g => g.E.F) });
 
@@ -1461,7 +1466,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_stdDevSamp()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.StandardDeviationSample() });
 
@@ -1473,7 +1478,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_stdDevSamp_with_selector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.StandardDeviationSample(g => g.E.F) });
 
@@ -1545,7 +1550,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_substrBytes()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.B.SubstrBytes(3, 20) });
 
@@ -1577,7 +1582,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_slice_with_2_arguments()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Take(2) });
 
@@ -1589,7 +1594,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_slice_with_3_arguments()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Skip(1).Take(2) });
 
@@ -1601,7 +1606,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_sum()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Sum() });
 
@@ -1613,7 +1618,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_sum_with_selector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Sum(g => g.E.F) });
 
@@ -1675,7 +1680,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_zip_with_operation()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Zip(x.O, (a, b) => a + b) });
 
@@ -1687,7 +1692,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_zip_with_anonymous_type()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.M.Zip(x.O, (a, b) => new { a, b }) });
 
@@ -1724,7 +1729,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_array_projection_complex()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Project(x => new { Result = x.G.Select(y => new { y.E.F, y.E.H }) });
 

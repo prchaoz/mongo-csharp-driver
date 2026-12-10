@@ -38,8 +38,23 @@ namespace MongoDB.Driver.Tests.Encryption
 {
     [Trait("Category", "CSFLE")]
     [Trait("Category", "Integration")]
-    public class ClientEncryptionTests
+    public class ClientEncryptionTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ClientEncryptionTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         #region static
         private static readonly ClusterId __clusterId = new ClusterId();
         private static readonly EndPoint __endPoint = new DnsEndPoint("localhost", 27017);
@@ -357,7 +372,7 @@ namespace MongoDB.Driver.Tests.Encryption
         private ClientEncryption CreateSubject(IMongoClient client = null)
         {
             var clientEncryptionOptions = new ClientEncryptionOptions(
-                client ?? DriverTestConfiguration.Client,
+                client ?? _environment.Client,
                 __keyVaultCollectionNamespace,
                 kmsProviders: EncryptionTestHelper.GetKmsProviders("local"));
 

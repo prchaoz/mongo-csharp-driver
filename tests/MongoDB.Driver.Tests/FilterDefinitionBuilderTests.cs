@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -1213,19 +1214,30 @@ namespace MongoDB.Driver.Tests
     }
 
     [Trait("Category", "Integration")]
-    public class FieldDefinitionBuilderUInt32Tests
+    public class FieldDefinitionBuilderUInt32Tests : IAsyncLifetime
     {
-        #region static
-        private static readonly IMongoCollection<DocumentWithUInt32Field> __collection;
-        private static readonly IMongoDatabase __database;
-        private static readonly Lazy<bool> __ensureTestData = new Lazy<bool>(CreateTestData);
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
 
-        static FieldDefinitionBuilderUInt32Tests()
+        public FieldDefinitionBuilderUInt32Tests(MongoServerFixture fixture)
         {
-            var client = DriverTestConfiguration.Client;
-            __database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            __collection = __database.GetCollection<DocumentWithUInt32Field>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            var client = _environment.Client;
+            __database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            __collection = __database.GetCollection<DocumentWithUInt32Field>(_fixture.CollectionNamespace.CollectionName);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
+        #region static
+        private static IMongoCollection<DocumentWithUInt32Field> __collection;
+        private static IMongoDatabase __database;
+        private static readonly Lazy<bool> __ensureTestData = new Lazy<bool>(CreateTestData);
 
         private static bool CreateTestData()
         {
@@ -1254,7 +1266,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffU, new int[0], "{ $and : [ { X : { $gt : -1 } }, { X : { $lt : 0 } } ] }")]
         public void Gt_UInt32(uint value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt32Field>.Filter.Gt("X", value);
 
@@ -1275,7 +1287,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffU, new int[0], "{ $and : [ { X : { $gt : -1 } }, { X : { $lt : 0 } } ] }")]
         public void Gt_UInt32_typed(uint value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt32Field>.Filter.Gt(d => d.X, value);
 
@@ -1296,7 +1308,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffU, new[] { 7 }, "{ $and : [ { X : { $gte : -1 } }, { X : { $lt : 0 } } ] }")]
         public void Gte_UInt32(uint value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt32Field>.Filter.Gte("X", value);
 
@@ -1317,7 +1329,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffU, new[] { 7 }, "{ $and : [ { X : { $gte : -1 } }, { X : { $lt : 0 } } ] }")]
         public void Gte_UInt32_typed(uint value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt32Field>.Filter.Gte(d => d.X, value);
 
@@ -1338,7 +1350,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffU, new[] { 1, 2, 3, 4, 5, 6 }, "{ $or : [ { X : { $gte : 0 } }, { X : { $lt : -1 } } ] }")]
         public void Lt_UInt32(uint value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt32Field>.Filter.Lt("X", value);
 
@@ -1359,7 +1371,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffU, new[] { 1, 2, 3, 4, 5, 6 }, "{ $or : [ { X : { $gte : 0 } }, { X : { $lt : -1 } } ] }")]
         public void Lt_UInt32_typed(uint value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt32Field>.Filter.Lt(d => d.X, value);
 
@@ -1380,7 +1392,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffU, new[] { 1, 2, 3, 4, 5, 6, 7 }, "{ $or : [ { X : { $gte : 0 } }, { X : { $lte : -1 } } ] }")]
         public void Lte_UInt32(uint value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt32Field>.Filter.Lte("X", value);
 
@@ -1401,7 +1413,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffU, new[] { 1, 2, 3, 4, 5, 6, 7 }, "{ $or : [ { X : { $gte : 0 } }, { X : { $lte : -1 } } ] }")]
         public void Lte_UInt32_typed(uint value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt32Field>.Filter.Lte(d => d.X, value);
 
@@ -1435,19 +1447,30 @@ namespace MongoDB.Driver.Tests
     }
 
     [Trait("Category", "Integration")]
-    public class FieldDefinitionBuilderUInt64Tests
+    public class FieldDefinitionBuilderUInt64Tests : IAsyncLifetime
     {
-        #region static
-        private static readonly IMongoCollection<DocumentWithUInt64Field> __collection;
-        private static readonly IMongoDatabase __database;
-        private static readonly Lazy<bool> __ensureTestData = new Lazy<bool>(CreateTestData);
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
 
-        static FieldDefinitionBuilderUInt64Tests()
+        public FieldDefinitionBuilderUInt64Tests(MongoServerFixture fixture)
         {
-            var client = DriverTestConfiguration.Client;
-            __database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            __collection = __database.GetCollection<DocumentWithUInt64Field>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            var client = _environment.Client;
+            __database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            __collection = __database.GetCollection<DocumentWithUInt64Field>(_fixture.CollectionNamespace.CollectionName);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
+        #region static
+        private static IMongoCollection<DocumentWithUInt64Field> __collection;
+        private static IMongoDatabase __database;
+        private static readonly Lazy<bool> __ensureTestData = new Lazy<bool>(CreateTestData);
 
         private static bool CreateTestData()
         {
@@ -1476,7 +1499,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffffffffffUL, new int[0], "{ $and : [ { X : { $gt : NumberLong(-1) } }, { X : { $lt : 0 } } ] }")]
         public void Gt_UInt64(ulong value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt64Field>.Filter.Gt("X", value);
 
@@ -1497,7 +1520,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffffffffffUL, new int[0], "{ $and : [ { X : { $gt : NumberLong(-1) } }, { X : { $lt : 0 } } ] }")]
         public void Gt_UInt64_typed(ulong value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt64Field>.Filter.Gt(d => d.X, value);
 
@@ -1518,7 +1541,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffffffffffUL, new[] { 7 }, "{ $and : [ { X : { $gte : NumberLong(-1) } }, { X : { $lt : 0 } } ] }")]
         public void Gte_UInt64(ulong value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt64Field>.Filter.Gte("X", value);
 
@@ -1539,7 +1562,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffffffffffUL, new[] { 7 }, "{ $and : [ { X : { $gte : NumberLong(-1) } }, { X : { $lt : 0 } } ] }")]
         public void Gte_UInt64_typed(ulong value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt64Field>.Filter.Gte(d => d.X, value);
 
@@ -1560,7 +1583,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffffffffffUL, new[] { 1, 2, 3, 4, 5, 6 }, "{ $or : [ { X : { $gte : 0 } }, { X : { $lt : NumberLong(-1) } } ] }")]
         public void Lt_UInt64(ulong value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt64Field>.Filter.Lt("X", value);
 
@@ -1581,7 +1604,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffffffffffUL, new[] { 1, 2, 3, 4, 5, 6 }, "{ $or : [ { X : { $gte : 0 } }, { X : { $lt : NumberLong(-1) } } ] }")]
         public void Lt_UInt64_typed(ulong value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt64Field>.Filter.Lt(d => d.X, value);
 
@@ -1602,7 +1625,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffffffffffUL, new[] { 1, 2, 3, 4, 5, 6, 7 }, "{ $or : [ { X : { $gte : 0 } }, { X : { $lte : NumberLong(-1) } } ] }")]
         public void Lte_UInt64(ulong value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt64Field>.Filter.Lte("X", value);
 
@@ -1623,7 +1646,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(0xffffffffffffffffUL, new[] { 1, 2, 3, 4, 5, 6, 7 }, "{ $or : [ { X : { $gte : 0 } }, { X : { $lte : NumberLong(-1) } } ] }")]
         public void Lte_UInt64_typed(ulong value, int[] expectedIds, string expectedFilter)
         {
-            RequireServer.Check();
+            _environment.RequireServer();
             EnsureTestData();
             var filter = Builders<DocumentWithUInt64Field>.Filter.Lte(d => d.X, value);
 

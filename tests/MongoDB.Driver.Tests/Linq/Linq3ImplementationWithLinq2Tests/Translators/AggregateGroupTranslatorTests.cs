@@ -33,6 +33,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
 {
     public class AggregateGroupTranslatorTests : IntegrationTestBase
     {
+        public AggregateGroupTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Should_translate_using_non_anonymous_type_with_default_constructor()
         {
@@ -168,7 +173,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_median_with_embedded_projector()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var result = Group(x => x.A, g => new { Result = g.Median(x => x.C.E.F) });
 
@@ -183,7 +188,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_median_with_selected_projector()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var result = Group(x => x.A, g => new { Result = g.Select(x => x.C.E.F).Median() });
 
@@ -198,7 +203,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_percentile_with_embedded_projector()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var result = Group(x => x.A, g => new { Result = g.Percentile(x => x.C.E.F, new[] { 0.5 }) });
 
@@ -213,7 +218,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_percentile_with_selected_projector()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var result = Group(x => x.A, g => new { Result = g.Select(x => x.C.E.F).Percentile(new[] { 0.5 }) });
 
@@ -449,7 +454,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_stdDevPop_with_embedded_projector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Group(x => 1, g => new { Result = g.StandardDeviationPopulation(x => x.C.E.F) });
 
@@ -464,7 +469,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_stdDevPop_with_selected_projector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Group(x => 1, g => new { Result = g.Select(x => x.C.E.F).StandardDeviationPopulation() });
 
@@ -479,7 +484,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_stdDevSamp_with_embedded_projector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Group(x => 1, g => new { Result = g.StandardDeviationSample(x => x.C.E.F) });
 
@@ -494,7 +499,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_stdDevSamp_with_selected_projector()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var result = Group(x => 1, g => new { Result = g.Select(x => x.C.E.F).StandardDeviationSample() });
 
@@ -583,7 +588,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void Should_translate_complex_selector_with_quantile_methods()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var result = Group(x => x.A, g => new
             {

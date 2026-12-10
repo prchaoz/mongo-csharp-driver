@@ -16,6 +16,7 @@
 using System;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Bindings;
@@ -32,16 +33,31 @@ namespace MongoDB.Driver.Tests
     /// Authentication integration tests.
     /// </summary>
     [Trait("Category", "Integration")]
-    public class AuthenticationTests
+    public class AuthenticationTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AuthenticationTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Theory]
         [ParameterAttributeData]
         public void Authentication_fails_when_user_has_Scram_Sha_1_mechanism_and_mechanism_is_Scram_Sha_256(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Authentication(true);
+            _environment.RequireServer().Authentication(true);
             // mechanisms field in createUser command requires server >=4.0
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var userName = $"sha1{Guid.NewGuid()}";
             var password = "sha1";
             CreateAdminDatabaseReadWriteUser(client, userName, password, "SCRAM-SHA-1");
@@ -58,8 +74,8 @@ namespace MongoDB.Driver.Tests
         public void Authentication_fails_when_user_has_Scram_Sha_256_mechanism_and_mechanism_is_Scram_Sha_1(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Authentication(true);
-            var client = DriverTestConfiguration.Client;
+            _environment.RequireServer().Authentication(true);
+            var client = _environment.Client;
             var userName = $"sha256{Guid.NewGuid()}";
             var password = "sha256";
             CreateAdminDatabaseReadWriteUser(client, userName, password, "SCRAM-SHA-256");
@@ -76,8 +92,8 @@ namespace MongoDB.Driver.Tests
         public void Authentication_fails_when_user_is_non_extant_and_mechanism_is_not_specified(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Authentication(true);
-            var client = DriverTestConfiguration.Client;
+            _environment.RequireServer().Authentication(true);
+            var client = _environment.Client;
             var userName = $"cipher{Guid.NewGuid()}";
             var password = "bluepill";
             var settings = client.Settings.Clone();
@@ -93,8 +109,8 @@ namespace MongoDB.Driver.Tests
         public void Authentication_succeeds_when_user_has_both_Scram_Sha_mechanisms_and_mechanism_is_not_specified(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Authentication(true);
-            var client = DriverTestConfiguration.Client;
+            _environment.RequireServer().Authentication(true);
+            var client = _environment.Client;
             var userName = $"both{Guid.NewGuid()}";
             var password = "both";
 
@@ -111,9 +127,9 @@ namespace MongoDB.Driver.Tests
         public void Authentication_succeeds_when_user_has_both_scram_sha_mechanisms_and_mechanism_is_Scram_Sha_256(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Authentication(true);
+            _environment.RequireServer().Authentication(true);
 
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var userName = $"both{Guid.NewGuid()}";
             var password = "both";
             CreateAdminDatabaseReadWriteUser(client, userName, password, "SCRAM-SHA-256", "SCRAM-SHA-1");
@@ -129,9 +145,9 @@ namespace MongoDB.Driver.Tests
         public void Authentication_succeeds_when_user_has_Scram_Sha_1_Mechanism_and_mechanism_is_not_specified(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Authentication(true);
+            _environment.RequireServer().Authentication(true);
             // mechanisms field in createUser command requires server >=4.0
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
 
             var userName = $"sha1{Guid.NewGuid()}";
             var password = "sha1";
@@ -148,8 +164,8 @@ namespace MongoDB.Driver.Tests
         public void Authentication_succeeds_when_user_has_Scram_Sha_256_mechanism_and_mechanism_is_not_specified(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Authentication(true);
-            var client = DriverTestConfiguration.Client;
+            _environment.RequireServer().Authentication(true);
+            var client = _environment.Client;
 
             var userName = $"sha256{Guid.NewGuid()}";
             var password = "sha256";
@@ -166,10 +182,10 @@ namespace MongoDB.Driver.Tests
         public void Authentication_succeeds_when_user_has_Scram_Sha_1_mechanism_and_mechanism_is_Scram_Sha_1(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Authentication(true);
+            _environment.RequireServer().Authentication(true);
 
             // mechanisms field in createUser command requires server >=4.0
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var userName = $"sha1{Guid.NewGuid()}";
             var password = "sha1";
             CreateAdminDatabaseReadWriteUser(client, userName, password, "SCRAM-SHA-1");
@@ -185,8 +201,8 @@ namespace MongoDB.Driver.Tests
         public void Authentication_succeeds_when_user_has_Scram_Sha_256_mechanism_and_mechanism_is_Scram_Sha_256(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check().Authentication(true);
-            var client = DriverTestConfiguration.Client;
+            _environment.RequireServer().Authentication(true);
+            var client = _environment.Client;
             var userName = $"sha256{Guid.NewGuid()}";
             var password = "sha256";
             CreateAdminDatabaseReadWriteUser(client, userName, password, "SCRAM-SHA-256");
@@ -207,8 +223,8 @@ namespace MongoDB.Driver.Tests
             string unicodePassword,
             bool async)
         {
-            RequireServer.Check().Authentication(true);
-            var client = DriverTestConfiguration.Client;
+            _environment.RequireServer().Authentication(true);
+            var client = _environment.Client;
             var uniqueAsciiUserName = $"{asciiUsername}{Guid.NewGuid()}";
             var uniqueUnicodeUserName = $"{unicodeUsername}{Guid.NewGuid()}";
             CreateAdminDatabaseUser(client, uniqueAsciiUserName, asciiPassword, "root", "SCRAM-SHA-256");
@@ -231,8 +247,8 @@ namespace MongoDB.Driver.Tests
             string unicodePassword,
             bool async)
         {
-            RequireServer.Check().Authentication(true);
-            var client = DriverTestConfiguration.Client;
+            _environment.RequireServer().Authentication(true);
+            var client = _environment.Client;
             var uniqueAsciiUserName = $"{asciiUsername}{Guid.NewGuid()}";
             var uniqueUnicodeUserName = $"{unicodeUsername}{Guid.NewGuid()}";
             CreateAdminDatabaseUser(client, uniqueAsciiUserName, asciiPassword, "root", "SCRAM-SHA-256");
@@ -255,8 +271,8 @@ namespace MongoDB.Driver.Tests
             string nonSaslPreppedPassword,
             bool async)
         {
-            RequireServer.Check().Authentication(true);
-            var client = DriverTestConfiguration.Client;
+            _environment.RequireServer().Authentication(true);
+            var client = _environment.Client;
             var uniqueAsciiUserName = $"{asciiUsername}{Guid.NewGuid()}";
             var uniqueUnicodeUserName = $"{unicodeUsername}{Guid.NewGuid()}";
             CreateAdminDatabaseUser(client, uniqueAsciiUserName, asciiPassword, "root", "SCRAM-SHA-256");
@@ -278,8 +294,8 @@ namespace MongoDB.Driver.Tests
             string unicodePassword,
             bool async)
         {
-            RequireServer.Check().Authentication(true);
-            var client = DriverTestConfiguration.Client;
+            _environment.RequireServer().Authentication(true);
+            var client = _environment.Client;
             var uniqueAsciiUserName = $"{asciiUsername}{Guid.NewGuid()}";
             var uniqueUnicodeUserName = $"{unicodeUsername}{Guid.NewGuid()}";
             CreateAdminDatabaseUser(client, uniqueAsciiUserName, asciiPassword, "root", "SCRAM-SHA-256");
@@ -298,17 +314,17 @@ namespace MongoDB.Driver.Tests
         {
             RequireEnvironment.Check().EnvironmentVariable("MONGO_X509_CLIENT_CERTIFICATE_PATH", isDefined: true);
             RequireEnvironment.Check().EnvironmentVariable("MONGO_X509_CLIENT_CERTIFICATE_PASSWORD", isDefined: true);
-            RequireServer.Check().Tls(required: true);
+            _environment.RequireServer().Tls(required: true);
 
             var pathToClientCertificate = Environment.GetEnvironmentVariable("MONGO_X509_CLIENT_CERTIFICATE_PATH");
             var password = Environment.GetEnvironmentVariable("MONGO_X509_CLIENT_CERTIFICATE_PASSWORD");
             var clientCertificate = X509CertificateLoader.LoadPkcs12FromFile(pathToClientCertificate, password);
 
             var userName = GetRfc2253FormattedUsernameFromX509ClientCertificate(clientCertificate);
-            DropDatabaseUser(DriverTestConfiguration.Client, database: "$external", userName);
-            CreateX509DatabaseUser(DriverTestConfiguration.Client, userName);
+            DropDatabaseUser(_environment.Client, database: "$external", userName);
+            CreateX509DatabaseUser(_environment.Client, userName);
 
-            var settings = DriverTestConfiguration.GetClientSettings().Clone();
+            var settings = _environment.GetClientSettings().Clone();
             settings.Credential = MongoCredential.CreateMongoX509Credential();
             settings.SslSettings = settings.SslSettings.Clone();
             settings.SslSettings.ClientCertificates = new[] { clientCertificate };
@@ -323,7 +339,7 @@ namespace MongoDB.Driver.Tests
         {
             // If we don't use a DisposableClient, the second run of AuthenticationSucceedsWithMongoDB_X509_mechanism
             // will fail because the backing Cluster's connections will be associated with a dropped user
-            using (var client = DriverTestConfiguration.CreateMongoClient(settings))
+            using (var client = _environment.CreateMongoClient(settings))
             {
                 // The first command executed with the MongoClient triggers either the sync or async variation of the
                 // MongoClient's IAuthenticator
@@ -335,7 +351,7 @@ namespace MongoDB.Driver.Tests
                 {
                     _ = client.ListDatabaseNames().ToList();
                 }
-                if (Feature.SpeculativeAuthentication.IsSupported(CoreTestConfiguration.MaxWireVersion) &&
+                if (Feature.SpeculativeAuthentication.IsSupported(_environment.MaxWireVersion) &&
                     speculativeAuthenticatationShouldSucceedIfPossible)
                 {
                     var serverSelector = new ReadPreferenceServerSelector(settings.ReadPreference);
@@ -350,7 +366,7 @@ namespace MongoDB.Driver.Tests
 
         private void AssertAuthenticationFails(MongoClientSettings settings, bool async)
         {
-            using (var client = DriverTestConfiguration.CreateMongoClient(settings))
+            using (var client = _environment.CreateMongoClient(settings))
             {
                 Exception exception;
                 if (async)

@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Misc;
@@ -23,8 +24,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests
 {
     [Trait("Category", "Integration")]
-    public class MongoIndexManagerTests
+    public class MongoIndexManagerTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public MongoIndexManagerTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Theory]
         [ParameterAttributeData]
         public void List_should_return_expected_result(
@@ -35,14 +51,14 @@ namespace MongoDB.Driver.Tests
             [Values(false, true)] bool async)
         {
             var indexKeyDocument = BsonDocument.Parse(key);
-            var collectionName = DriverTestConfiguration.CollectionNamespace.CollectionName;
-            var client = DriverTestConfiguration.Client;
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
+            var collectionName = _fixture.CollectionNamespace.CollectionName;
+            var client = _environment.Client;
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
             database.DropCollection(collectionName);
             var collection = database.GetCollection<BsonDocument>(collectionName);
 
             var subject = collection.Indexes;
-            var isHiddenIndexSupported = Feature.HiddenIndex.IsSupported(CoreTestConfiguration.MaxWireVersion);
+            var isHiddenIndexSupported = Feature.HiddenIndex.IsSupported(_environment.MaxWireVersion);
 
             try
             {
@@ -104,7 +120,7 @@ namespace MongoDB.Driver.Tests
                     index.Contains("hidden").Should().BeFalse();
                 }
 
-                if (CoreTestConfiguration.ServerVersion < new SemanticVersion(4, 3, 0))
+                if (_environment.ServerVersion < new SemanticVersion(4, 3, 0))
                 {
                     index["ns"].AsString.Should().Be(collectionNamespace.ToString());
                 }

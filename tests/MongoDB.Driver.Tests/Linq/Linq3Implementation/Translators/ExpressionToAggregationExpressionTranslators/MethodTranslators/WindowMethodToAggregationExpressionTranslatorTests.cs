@@ -57,7 +57,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_ConcatArrays()
         {
-            RequireServer.Check().Supports(Feature.ConcatArraysAndSetUnionAccumulators);
+            TestEnvironment.RequireServer().Supports(Feature.ConcatArraysAndSetUnionAccumulators);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -268,7 +268,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Bottom()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -288,7 +288,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Bottom_with_window()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -312,7 +312,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_BottomN()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -332,7 +332,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_BottomN_with_window()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -1315,7 +1315,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_FirstN()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -1335,7 +1335,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_FirstN_with_window()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -1608,7 +1608,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_LastN()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -1628,7 +1628,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_LastN_with_window()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -1652,7 +1652,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Locf()
         {
-            RequireServer.Check().Supports(Feature.SetWindowFieldsLocf);
+            TestEnvironment.RequireServer().Supports(Feature.SetWindowFieldsLocf);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -1688,7 +1688,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MaxN()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -1708,7 +1708,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MaxN_with_window()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -1732,7 +1732,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_Decimal()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1753,7 +1753,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_Double()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1774,7 +1774,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_Int32()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1795,7 +1795,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_Int64()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1816,7 +1816,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_nullable_Decimal()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1837,7 +1837,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_nullable_Double()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1858,7 +1858,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_nullable_Int32()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1879,7 +1879,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_nullable_Int64()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1900,7 +1900,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_nullable_Single()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1921,7 +1921,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_Single()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1942,7 +1942,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Median_with_window()
         {
-            RequireServer.Check().Supports(Feature.MedianOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MedianOperator);
 
             var collection = Fixture.Collection;
 
@@ -1990,7 +1990,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinN()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -2010,7 +2010,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinN_with_window()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
 
             var collection = Fixture.Collection;
 
@@ -2035,7 +2035,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_Decimal()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2058,7 +2058,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_Double()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2081,7 +2081,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_Int32()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2104,7 +2104,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_Int64()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2127,7 +2127,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_Single()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2150,7 +2150,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_nullable_Decimal()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2178,7 +2178,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_nullable_Double()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2206,7 +2206,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_nullable_Int32()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2234,7 +2234,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_nullable_Int64()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2262,7 +2262,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_nullable_Single()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2290,7 +2290,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_min_and_max()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2313,7 +2313,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_MinMaxScaler_with_window()
         {
-            RequireServer.Check().Supports(Feature.MinMaxScalerOperator);
+            TestEnvironment.RequireServer().Supports(Feature.MinMaxScalerOperator);
 
             var collection = Fixture.Collection;
 
@@ -2339,7 +2339,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_Decimal()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2360,7 +2360,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_Double()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2381,7 +2381,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_Int32()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2402,7 +2402,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_Int64()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2423,7 +2423,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_nullable_Decimal()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2444,7 +2444,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_nullable_Double()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2465,7 +2465,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_nullable_Int32()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2486,7 +2486,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_nullable_Int64()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2507,7 +2507,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_nullable_Single()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2528,7 +2528,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_multiple_percentiles()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2551,7 +2551,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_Single()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2572,7 +2572,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_window()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
 
@@ -2601,7 +2601,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Percentile_with_List_input()
         {
-            RequireServer.Check().Supports(Feature.PercentileOperator);
+            TestEnvironment.RequireServer().Supports(Feature.PercentileOperator);
 
             var collection = Fixture.Collection;
             var percentiles = new List<double> { 0.25, 0.5, 0.75 };
@@ -2645,7 +2645,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_SetUnion()
         {
-            RequireServer.Check().Supports(Feature.ConcatArraysAndSetUnionAccumulators);
+            TestEnvironment.RequireServer().Supports(Feature.ConcatArraysAndSetUnionAccumulators);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -3305,7 +3305,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Top()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -3325,7 +3325,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_Top_with_window()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -3349,7 +3349,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_TopN()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()
@@ -3369,7 +3369,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Translate_should_return_expected_result_for_TopN_with_window()
         {
-            RequireServer.Check().Supports(Feature.PickAccumulatorsNewIn52);
+            TestEnvironment.RequireServer().Supports(Feature.PickAccumulatorsNewIn52);
             var collection = Fixture.Collection;
 
             var aggregate = collection.Aggregate()

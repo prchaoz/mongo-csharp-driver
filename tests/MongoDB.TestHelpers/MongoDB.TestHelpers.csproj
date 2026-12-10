@@ -3,6 +3,8 @@
 
   <PropertyGroup>
     <IsTestProject>false</IsTestProject>
+    <!-- Tests.Build.props adds net472 only on Windows; the smoke tests project targets net472 on every OS and references this project. -->
+    <TargetFrameworks Condition="'$(IsWindows)' != 'true'">$(TargetFrameworks);net472</TargetFrameworks>
   </PropertyGroup>
 
   <PropertyGroup>

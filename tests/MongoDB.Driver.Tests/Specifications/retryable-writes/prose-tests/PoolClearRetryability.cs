@@ -33,13 +33,28 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
 {
     [Trait("Category", "Integration")]
-    public class PoolClearRetryability
+    public class PoolClearRetryability : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public PoolClearRetryability(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Theory]
         [ParameterAttributeData]
         public async Task PoolClearedError_write_retryablity_test([Values(false, true)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
+            _environment.RequireServer().ClusterTypes(ClusterType.ReplicaSet, ClusterType.Sharded);
 
             var heartbeatInterval = TimeSpan.FromMilliseconds(50);
             var eventsWaitTimeout = TimeSpan.FromMilliseconds(5000);
@@ -59,9 +74,9 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
                 }}");
 
             IServerSelector failPointSelector = WritableServerSelector.Instance;
-            var settings = DriverTestConfiguration.GetClientSettings();
+            var settings = _environment.GetClientSettings();
 
-            if (CoreTestConfiguration.Cluster.Description.Type == ClusterType.Sharded)
+            if (_environment.Cluster.Description.Type == ClusterType.Sharded)
             {
                 var serverAddress = settings.Servers.First();
                 settings.Servers = [serverAddress];
@@ -79,11 +94,11 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
                .Capture<ConnectionPoolCheckingOutConnectionFailedEvent>()
                .CaptureCommandEvents("insert");
 
-            using var failPoint = FailPoint.Configure(failPointSelector, failPointCommand);
+            using var failPoint = FailPoint.Configure(_environment, failPointSelector, failPointCommand);
 
             using var client = CreateClient(settings, eventCapturer, heartbeatInterval);
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
             eventCapturer.Clear();
 
@@ -118,12 +133,12 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
         // private methods
         private IMongoClient CreateClient(MongoClientSettings mongoClientSettings, EventCapturer eventCapturer, TimeSpan heartbeatInterval, string applicationName = null)
         {
-            var clonedClientSettings = mongoClientSettings ?? DriverTestConfiguration.Client.Settings.Clone();
+            var clonedClientSettings = mongoClientSettings ?? _environment.Client.Settings.Clone();
             clonedClientSettings.ApplicationName = applicationName;
             clonedClientSettings.HeartbeatInterval = heartbeatInterval;
             clonedClientSettings.ClusterConfigurator = builder => builder.Subscribe(eventCapturer);
 
-            return DriverTestConfiguration.CreateMongoClient(clonedClientSettings);
+            return _environment.CreateMongoClient(clonedClientSettings);
         }
     }
 }

@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.TestHelpers.XunitExtensions;
@@ -36,12 +37,21 @@ namespace MongoDB.Driver.Tests.Communication.Security
     [Trait("Category", "AwsMechanism")]
     public class AwsAuthenticationTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public AwsAuthenticationTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
-        public void Aws_authentication_should_should_have_expected_result()
+        public async Task Aws_authentication_should_should_have_expected_result()
         {
             RequireEnvironment.Check().EnvironmentVariable("AWS_TESTS_ENABLED");
+            _environment = await _fixture.GetEnvironmentAsync();
 
-            using (var client = DriverTestConfiguration.CreateMongoClient())
+            using (var client = _environment.CreateMongoClient())
             {
                 // test that a command that doesn't require auth completes normally
                 var adminDatabase = client.GetDatabase("admin");
@@ -49,8 +59,8 @@ namespace MongoDB.Driver.Tests.Communication.Security
                 var pingResult = adminDatabase.RunCommand<BsonDocument>(pingCommand);
 
                 // test that a command that does require auth completes normally
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
                 var count = collection.CountDocuments(FilterDefinition<BsonDocument>.Empty);
             }
         }

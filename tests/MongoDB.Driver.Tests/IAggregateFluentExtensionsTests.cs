@@ -33,6 +33,11 @@ namespace MongoDB.Driver.Tests
 {
     public class IAggregateFluentExtensionsTests : Linq3IntegrationTest
     {
+        public IAggregateFluentExtensionsTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         // public methods
         [Fact]
         public void ChangeStreamSplitLargeEvent_should_generate_the_correct_stage()
@@ -222,7 +227,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Lookup_expressive_should_generate_the_correct_lookup_when_using_BsonDocument()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var subject = CreateSubject().Lookup(
                 CreateCollection<BsonDocument>("foreign"),
@@ -238,7 +243,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Lookup_expressive_should_generate_the_correct_lookup_when_using_lambdas()
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
 
             var subject = CreateSubject()
                 .Lookup<Person, NameMeaning, NameMeaning, IEnumerable<NameMeaning>, LookedUpPerson>(

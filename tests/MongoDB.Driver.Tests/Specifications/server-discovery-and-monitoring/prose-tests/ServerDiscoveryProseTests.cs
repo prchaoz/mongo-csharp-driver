@@ -35,28 +35,38 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring.prose_tests
 {
     [Trait("Category", "Integration")]
-    public class ServerDiscoveryProseTests : LoggableTestClass
+    public class ServerDiscoveryProseTests : LoggableTestClass, IAsyncLifetime
     {
         // public constructors
-        public ServerDiscoveryProseTests(ITestOutputHelper testOutputHelper)
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ServerDiscoveryProseTests(MongoServerFixture fixture, ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
+            _fixture = fixture;
         }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         // public methods
         [Theory]
         [ParameterAttributeData]
         public void Topology_secondary_discovery_with_directConnection_false_should_work_as_expected([Values(false, true, null)] bool? directConnection)
         {
-            RequireServer
-                .Check()
+            _environment.RequireServer()
                 .Supports(Feature.DirectConnectionSetting)
                 .ClusterTypes(ClusterType.ReplicaSet)
                 .ReplicaSetDataBearingMembers(2)
                 .Authentication(false); // we don't use auth connection string in this test
 
-            var setupClient = DriverTestConfiguration.Client;
-            setupClient.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName).RunCommand<BsonDocument>("{ ping : 1 }");
+            var setupClient = _environment.Client;
+            setupClient.GetDatabase(_fixture.DatabaseNamespace.DatabaseName).RunCommand<BsonDocument>("{ ping : 1 }");
 
             var setupCluster = setupClient.Cluster;
             // ReplicaSetDataBearingMembers(2) confirms a secondary exists in the topology but not that it
@@ -85,8 +95,8 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring.pr
 
             using (var client = new MongoClient(settings))
             {
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
                 var exception = Record.Exception(() => collection.InsertOne(new BsonDocument()));
                 if (directConnection.GetValueOrDefault())
@@ -106,12 +116,12 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring.pr
         [ParameterAttributeData]
         public async Task Connection_Pool_Backpressure([Values(true, false)] bool async)
         {
-            RequireServer.Check().VersionGreaterThanOrEqualTo("7.0.23");
+            _environment.RequireServer().VersionGreaterThanOrEqualTo("7.0.23");
 #if MACOS
-            RequireServer.Check().VersionLessThan("8.99.99"); // Skip the test on MacOS, more details in CSHARP-6102
+            _environment.RequireServer().VersionLessThan("8.99.99"); // Skip the test on MacOS, more details in CSHARP-6102
 #endif
 
-            var setupClient = DriverTestConfiguration.Client;
+            var setupClient = _environment.Client;
             var adminDatabase = setupClient.GetDatabase(DatabaseNamespace.Admin.DatabaseName);
 
             adminDatabase.RunCommand<BsonDocument>(
@@ -129,7 +139,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring.pr
                     .Capture<ConnectionPoolCheckingOutConnectionFailedEvent>()
                     .Capture<ConnectionPoolClearedEvent>();
 
-                using var client = DriverTestConfiguration.CreateMongoClient(settings =>
+                using var client = _environment.CreateMongoClient(settings =>
                 {
                     settings.MaxConnecting = 100;
                     settings.LoggingSettings = LoggingSettings;

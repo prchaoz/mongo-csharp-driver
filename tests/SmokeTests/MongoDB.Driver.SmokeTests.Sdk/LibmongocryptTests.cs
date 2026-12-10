@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Configuration;
@@ -27,15 +28,18 @@ using Xunit.Abstractions;
 namespace MongoDB.Driver.SmokeTests.Sdk
 {
     [Trait("Category", "Integration")]
-    public class LibmongocryptTests
+    public class LibmongocryptTests : IAsyncLifetime
     {
         private const string LocalMasterKey = "Mng0NCt4ZHVUYUJCa1kxNkVyNUR1QURhZ2h2UzR2d2RrZzh0cFBwM3R6NmdWMDFBMUN3YkQ5aXRRMkhGRGdQV09wOGVNYUMxT2k3NjZKelhaQmRCZGJkTXVyZG9uSjFk";
 
+        private readonly MongoServerFixture _fixture;
+        private string _connectionString;
         private readonly ITestOutputHelper _output;
 
-        public LibmongocryptTests(ITestOutputHelper output)
+        public LibmongocryptTests(MongoServerFixture fixture, ITestOutputHelper output)
         {
             MongoClientSettings.Extensions.AddAutoEncryption();
+            _fixture = fixture;
             _output = output;
         }
 
@@ -55,7 +59,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
                     kmsProviders.Add("local", localKey);
 
                     var keyVaultNamespace = CollectionNamespace.FromFullName("encryption.__keyVault");
-                    var keyVaultMongoClient = new MongoClient(InfrastructureUtilities.MongoUri);
+                    var keyVaultMongoClient = new MongoClient(_connectionString);
                     var clientEncryptionSettings = new ClientEncryptionOptions(
                         keyVaultMongoClient,
                         keyVaultNamespace,
@@ -91,7 +95,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
                             kmsProviders,
                             schemaMap: new Dictionary<string, BsonDocument>() { { collectionNamespace.ToString(), BsonDocument.Parse(schemaMap) } });
 
-                        var clientSettings = MongoClientSettings.FromConnectionString(InfrastructureUtilities.MongoUri);
+                        var clientSettings = MongoClientSettings.FromConnectionString(_connectionString);
                         clientSettings.AutoEncryptionOptions = autoEncryptionSettings;
                         clientSettings.LoggingSettings = new LoggingSettings(loggerFactory);
 
@@ -140,5 +144,12 @@ namespace MongoDB.Driver.SmokeTests.Sdk
                 }
             }
         }
+
+        public async Task InitializeAsync()
+        {
+            _connectionString = await _fixture.GetConnectionStringAsync().ConfigureAwait(false);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
     }
 }

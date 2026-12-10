@@ -23,6 +23,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4304.
     public class JoinToLookupWithGenericChildTests : Linq3IntegrationTest
     {
+        public JoinToLookupWithGenericChildTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Example_should_work()
         {

@@ -32,6 +32,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Serializers
     // Regression test for CSHARP-4368.
     public class ConvertTValueToBsonValueProjectionTests : Linq3IntegrationTest
     {
+        public ConvertTValueToBsonValueProjectionTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         private static readonly IBsonSerializer<Guid> __guidSerializerWithStandardRepresentation;
         private static readonly IBsonSerializer<Guid?> __nullableGuidSerializerWithStandardRepresentation;
 

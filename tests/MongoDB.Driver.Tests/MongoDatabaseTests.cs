@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -40,8 +41,12 @@ namespace MongoDB.Driver
         private MockOperationExecutor _operationExecutor;
         private MongoDatabase _subject;
 
-        public MongoDatabaseImplTests()
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public MongoDatabaseImplTests(MongoServerFixture fixture)
         {
+            _fixture = fixture;
             _client = CreateMockClient().Object;
             _operationExecutor = new MockOperationExecutor();
             _operationExecutor.Client = _client;
@@ -366,14 +371,15 @@ namespace MongoDB.Driver
         [Theory]
         [ParameterAttributeData]
         [Trait("Category", "Integration")]
-        public void CreateCollection_should_execute_a_CreateCollectionOperation_when_options_is_generic(
+        public async Task CreateCollection_should_execute_a_CreateCollectionOperation_when_options_is_generic(
             [Values(false, true)] bool usingSession,
             [Values(false, true)] bool clustered,
             [Values(false, true)] bool async)
         {
+            _environment = await _fixture.GetEnvironmentAsync();
             if (clustered)
             {
-                RequireServer.Check().Supports(Feature.ClusteredIndexes);
+                _environment.RequireServer().Supports(Feature.ClusteredIndexes);
             }
 
             var writeConcern = new WriteConcern(1);
@@ -858,21 +864,22 @@ namespace MongoDB.Driver
         [Theory]
         [ParameterAttributeData]
         [Trait("Category", "Integration")]
-        public void ListCollectionNames_should_return_expected_result(
+        public async Task ListCollectionNames_should_return_expected_result(
             [Values(0, 1, 2, 10)] int numberOfCollections,
             [Values(null, false, true)] bool? usingAuthorizedCollections,
             [Values(false, true)] bool usingSession,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer();
             if (usingAuthorizedCollections.HasValue)
             {
-                RequireServer.Check().VersionGreaterThanOrEqualTo("4.0.0");
+                _environment.RequireServer().VersionGreaterThanOrEqualTo("4.0.0");
             }
 
             var collectionNames = Enumerable.Range(1, numberOfCollections).Select(n => $"c{n}").ToArray();
 
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase("ListCollectionNames-test");
             client.DropDatabase(database.DatabaseNamespace.DatabaseName);
             foreach (var collectionName in collectionNames)

@@ -36,6 +36,8 @@ Most tests run against a local MongoDB in Docker. Run [start-mongodb.sh](start-m
 
 Set `MONGODB_URI` to `mongodb://localhost:56665/?replicaSet=rs0` before running the tests. Edit the compose file to change the port.
 
+Alternatively, leave `MONGODB_URI` unset: when nothing listens on port 27017 either, the driver tests start their own deployment through [Testcontainers](https://dotnet.testcontainers.org/) and remove it when the run ends. Set `MONGODB_CONTAINER_TOPOLOGY` to `standalone`, `replica_set` (the default), `sharded_cluster` or `load_balanced` to choose its layout. The replica set and sharded layouts start several `mongod` processes; if a container gets killed during a run, give Docker more memory.
+
 > Note: Data persists in a Docker volume across restarts. If you change the MongoDB version in the compose file, run `docker compose down -v` first — the old data files are incompatible with a different server version, and the container will otherwise fail to start (exit code 62).
 
 #### Atlas (search and vector tests)
@@ -125,9 +127,13 @@ Environment variables used across the codebase. `(SET)` marks a variable the cod
 
 | Variable | Purpose | Used in |
 |---|---|---|
-| `MONGODB_URI` | Primary connection string (falls back to `MONGO_URI`, then `mongodb://localhost`) | `CoreTestConfiguration.cs`, `SmokeTests/.../InfrastructureUtilities.cs`, `LambdaFunction.cs`, `BenchmarkHelper.cs`, `UnifiedTestSpecRunner.cs` (SET) |
-| `MONGO_URI` | Fallback for `MONGODB_URI` (default `mongodb://localhost`) | `CoreTestConfiguration.cs`, `SmokeTests/.../InfrastructureUtilities.cs` |
-| `MONGODB_URI_WITH_MULTIPLE_MONGOSES` | Load-balancing / sharded-cluster scenarios (default `mongodb://localhost,localhost:27018`) | `CoreTestConfiguration.cs`, `UnifiedTestSpecRunner.cs` (SET), `LoadBalancingIntegrationTests.cs` (SET) |
+| `MONGODB_URI` | Primary connection string (falls back to `MONGO_URI`, then a local server on port 27017, then a Testcontainers deployment) | `MongoServerFixture.cs`, `SmokeTests/.../MongoServerFixture.cs`, `LambdaFunction.cs`, `BenchmarkHelper.cs` |
+| `MONGO_URI` | Fallback for `MONGODB_URI` | `MongoServerFixture.cs`, `SmokeTests/.../MongoServerFixture.cs` |
+| `MONGODB_URI_WITH_MULTIPLE_MONGOSES` | Load-balancing / sharded-cluster scenarios (default `mongodb://localhost,localhost:27018`) | `MongoServerFixture.cs` |
+| `SINGLE_MONGOS_LB_URI`, `MULTI_MONGOS_LB_URI` | Exported by the Evergreen load balancer tasks; their presence enables the load balancer tests | `MongoServerFixture.cs` |
+| `MONGODB_CONTAINER_TOPOLOGY` | Topology of the Testcontainers deployment used when no server is configured or running locally: `standalone`, `replica_set` (default), `sharded_cluster` or `load_balanced` | `MongoServerFixture.cs` |
+| `MONGODB_CONTAINER_IMAGE` | MongoDB image of the Testcontainers deployment (default `mongo:latest`) | `MongoServerFixture.cs` |
+| `MONGODB_CONTAINER_CACHE_SIZE_GB` | WiredTiger cache size of every `mongod` container (default `0.25`, which fits a 2 GB Docker VM; a few bulk-write tests with documents close to the maximum size need more) | `MongoContainerDeployment.cs` |
 | `ATLAS_SEARCH_URI` | Connection string for Atlas Search integration tests | `AtlasSearchTestsUtils.cs` |
 
 ## AWS authentication
@@ -159,7 +165,7 @@ All used in `src/.../Core/Servers/ServerMonitor.cs` and `src/.../Core/Connection
 
 ## X.509 certificates
 
-Both used in `CoreTestConfiguration.cs`, `AuthenticationTests.cs`, and `EncryptionTestHelper.cs`.
+Both used in `DriverTestEnvironment.cs`, `AuthenticationTests.cs`, and `EncryptionTestHelper.cs`.
 
 | Variable | Purpose |
 |---|---|
@@ -185,7 +191,7 @@ Both used in `CoreTestConfiguration.cs`, `AuthenticationTests.cs`, and `Encrypti
 
 | Variable | Purpose | Used in |
 |---|---|---|
-| `CRYPT_SHARED_LIB_PATH` | Path to the MongoDB crypt_shared library | `CoreTestConfiguration.cs`, `AutoEncryptionTests.cs` |
+| `CRYPT_SHARED_LIB_PATH` | Path to the MongoDB crypt_shared library | `DriverTestEnvironment.cs`, `AutoEncryptionTests.cs` |
 | `LIBMONGOCRYPT_PATH` | Path to libmongocrypt (production) | `src/MongoDB.Driver.Encryption/LibraryLoader.cs` |
 | `MONGODB_BINARIES` | Path to mongocryptd and other server binaries (default empty) | `EncryptionTestHelper.cs` |
 | `FLE_MONGOCRYPTD_PORT` | Custom port for mongocryptd | `EncryptionTestHelper.cs` |
@@ -209,9 +215,9 @@ Both used in `CoreTestConfiguration.cs`, `AuthenticationTests.cs`, and `Encrypti
 
 | Variable | Purpose | Used in |
 |---|---|---|
-| `MONGO_LOGGING` | Enable test logging output | `CoreTestConfiguration.cs` |
-| `MONGO_SERVER_SELECTION_TIMEOUT_MS` | Override server selection timeout for tests | `CoreTestConfiguration.cs`, `DriverTestConfiguration.cs` |
-| `MONGODB_API_VERSION` | Specify Server API version for tests | `CoreTestConfiguration.cs` |
-| `SKIPTESTSTHATREQUIRESERVER` | Skip integration tests when no server is available | `RequireServer.cs` |
+| `MONGO_LOGGING` | Enable test logging output | `DriverTestEnvironment.cs` |
+| `MONGO_SERVER_SELECTION_TIMEOUT_MS` | Override server selection timeout for tests | `DriverTestEnvironment.cs` |
+| `MONGODB_API_VERSION` | Specify Server API version for tests | `DriverTestEnvironment.cs` |
+| `SKIPTESTSTHATREQUIRESERVER` | Skip integration tests when no server is available | `RequireServer.cs`, `MongoServerFixture.cs` |
 | `DRIVER_PACKAGE_VERSION` | Validate NuGet package versions in smoke tests | `ValidatePackagesVersionTests.cs` |
 | OCSP test variables | Control OCSP certificate validation tests (variable name determined per test) | `OcspIntegrationTests.cs` |

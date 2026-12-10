@@ -20,6 +20,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson.Serialization;
@@ -37,6 +38,14 @@ namespace MongoDB.Driver.Tests
 {
     public class MongoClientSettingsTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public MongoClientSettingsTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         private readonly MongoServerAddress _localHost = new MongoServerAddress("localhost");
 
         [Fact]
@@ -1208,11 +1217,12 @@ namespace MongoDB.Driver.Tests
 
         [Fact]
         [Trait("Category", "Integration")]
-        public void TestSocketConfigurator()
+        public async Task TestSocketConfigurator()
         {
-            RequireServer.Check();
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer();
 
-            var settings = DriverTestConfiguration.Client.Settings.Clone();
+            var settings = _environment.Client.Settings.Clone();
             var socketConfiguratorWasCalled = false;
             Action<Socket> socketConfigurator = s => { socketConfiguratorWasCalled = true; };
             settings.ClusterConfigurator = cb => cb.ConfigureTcp(tcp => tcp.With(socketConfigurator: socketConfigurator));

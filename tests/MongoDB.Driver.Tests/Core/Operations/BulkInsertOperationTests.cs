@@ -22,6 +22,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class BulkInsertOperationTests : OperationTestBase
     {
+        public BulkInsertOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Theory]
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)

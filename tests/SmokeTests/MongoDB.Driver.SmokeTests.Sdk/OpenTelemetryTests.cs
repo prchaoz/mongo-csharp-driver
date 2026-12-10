@@ -16,6 +16,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Configuration;
@@ -24,14 +25,22 @@ using Xunit;
 namespace MongoDB.Driver.SmokeTests.Sdk
 {
     [Trait("Category", "Integration")]
-    public sealed class OpenTelemetryTests
+    public sealed class OpenTelemetryTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private string _connectionString;
+
+        public OpenTelemetryTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void MongoClient_should_create_activities_when_tracing_enabled()
         {
             using (var activityListener = CreateActivityListener(out var capturedActivities))
             {
-                var settings = MongoClientSettings.FromConnectionString(InfrastructureUtilities.MongoUri);
+                var settings = MongoClientSettings.FromConnectionString(_connectionString);
                 var mongoClient = new MongoClient(settings);
 
                 try
@@ -63,7 +72,7 @@ namespace MongoDB.Driver.SmokeTests.Sdk
         {
             using (CreateActivityListener(out var capturedActivities))
             {
-                var settings = MongoClientSettings.FromConnectionString(InfrastructureUtilities.MongoUri);
+                var settings = MongoClientSettings.FromConnectionString(_connectionString);
                 settings.TracingOptions = new TracingOptions { Disabled = true };
                 var mongoClient = new MongoClient(settings);
 
@@ -84,6 +93,13 @@ namespace MongoDB.Driver.SmokeTests.Sdk
                 capturedActivities.Should().BeEmpty();
             }
         }
+
+        public async Task InitializeAsync()
+        {
+            _connectionString = await _fixture.GetConnectionStringAsync().ConfigureAwait(false);
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         private static ActivityListener CreateActivityListener(out IReadOnlyCollection<Activity> capturedActivities)
         {

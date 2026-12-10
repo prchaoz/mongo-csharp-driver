@@ -30,10 +30,13 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
         private string _databaseName;
         private string _indexName;
 
+        private readonly DriverTestEnvironment _environment;
+
         // public constructors
-        public JsonDrivenAssertIndexNotExistsTest(IJsonDrivenTestRunner testRunner, Dictionary<string, object> objectMap)
+        public JsonDrivenAssertIndexNotExistsTest(DriverTestEnvironment environment, IJsonDrivenTestRunner testRunner, Dictionary<string, object> objectMap)
             : base(testRunner, objectMap)
         {
+            _environment = environment;
         }
 
         // public methods
@@ -56,7 +59,7 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
 
         public override void Assert()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var indexes = client.GetDatabase(_databaseName).GetCollection<BsonDocument>(_collectionName).Indexes.List().ToList();
             var indexNames = indexes.Select(i => i["name"].AsString);
             indexNames.Should().NotContain(_indexName);

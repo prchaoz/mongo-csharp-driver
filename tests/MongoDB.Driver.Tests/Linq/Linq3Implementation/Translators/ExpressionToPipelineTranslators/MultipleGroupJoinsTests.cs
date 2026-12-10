@@ -23,6 +23,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4589.
     public class MultipleGroupJoinsTests : Linq3IntegrationTest
     {
+        public MultipleGroupJoinsTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Multiple_GroupJoins_using_method_syntax_should_work()
         {

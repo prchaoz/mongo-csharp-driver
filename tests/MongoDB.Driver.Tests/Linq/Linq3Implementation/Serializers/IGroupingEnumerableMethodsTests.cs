@@ -26,7 +26,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Serializers
     // Regression test for CSHARP-4048.
     public class IGroupingEnumerableMethodsTests : LinqIntegrationTest<IGroupingEnumerableMethodsTests.ClassFixture>
     {
-        private static readonly bool FilterLimitIsSupported = Feature.FilterLimit.IsSupported(CoreTestConfiguration.MaxWireVersion);
+        private bool FilterLimitIsSupported => Feature.FilterLimit.IsSupported(TestEnvironment.MaxWireVersion);
 
         public IGroupingEnumerableMethodsTests(ClassFixture fixture)
             : base(fixture)

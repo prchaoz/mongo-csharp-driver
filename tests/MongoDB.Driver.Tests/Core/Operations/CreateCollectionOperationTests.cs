@@ -30,6 +30,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class CreateCollectionOperationTests : OperationTestBase
     {
+        public CreateCollectionOperationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         // test methods
         [Theory]
         [ParameterAttributeData]
@@ -532,7 +537,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var subject = new CreateCollectionOperation(_collectionNamespace, _messageEncoderSettings);
 
@@ -556,7 +561,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var maxSize = capped ? 10000L : (long?)null;
             var subject = new CreateCollectionOperation(_collectionNamespace, _messageEncoderSettings)
@@ -587,7 +592,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var subject = new CreateCollectionOperation(_collectionNamespace, _messageEncoderSettings)
             {
@@ -612,9 +617,9 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
             DropCollection();
-            var storageEngine = CoreTestConfiguration.StorageEngine;
+            var storageEngine = TestEnvironment.StorageEngine;
             var indexOptionDefaults = new BsonDocument
             {
                 {  "storageEngine", new BsonDocument(storageEngine, new BsonDocument()) }
@@ -644,7 +649,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var subject = new CreateCollectionOperation(_collectionNamespace, _messageEncoderSettings)
             {
@@ -673,7 +678,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var subject = new CreateCollectionOperation(_collectionNamespace, _messageEncoderSettings)
             {
@@ -701,7 +706,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().StorageEngine("wiredTiger");
+            TestEnvironment.RequireServer().StorageEngine("wiredTiger");
             DropCollection();
             var storageEngine = new BsonDocument
             {
@@ -730,7 +735,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var validator = new BsonDocument("_id", new BsonDocument("$exists", true));
             var subject = new CreateCollectionOperation(_collectionNamespace, _messageEncoderSettings)
@@ -760,7 +765,7 @@ namespace MongoDB.Driver.Core.Operations
             [Values(false, true)]
             bool async)
         {
-            RequireServer.Check().ClusterType(ClusterType.ReplicaSet);
+            TestEnvironment.RequireServer().ClusterType(ClusterType.ReplicaSet);
             DropCollection();
             var subject = new CreateCollectionOperation(_collectionNamespace, _messageEncoderSettings)
             {
@@ -785,7 +790,7 @@ namespace MongoDB.Driver.Core.Operations
         public void Execute_should_send_session_id_when_supported(
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var subject = new CreateCollectionOperation(_collectionNamespace, _messageEncoderSettings);
 
@@ -796,7 +801,7 @@ namespace MongoDB.Driver.Core.Operations
         [ParameterAttributeData]
         public async Task Execute_should_set_operation_name([Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var subject = new CreateCollectionOperation(_collectionNamespace, _messageEncoderSettings);
 

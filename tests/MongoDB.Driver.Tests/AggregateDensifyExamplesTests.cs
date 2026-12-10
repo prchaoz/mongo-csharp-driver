@@ -28,13 +28,18 @@ namespace MongoDB.Driver.Tests
     // Regression test for CSHARP-3915.
     public class AggregateDensifyExamplesTests : Linq3IntegrationTest
     {
+        public AggregateDensifyExamplesTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         // this example is from: https://www.mongodb.com/docs/v5.2/reference/operator/aggregation/densify
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void Densify_time_series_data_example_using_aggregate_should_work(bool usingExpressions)
         {
-            RequireServer.Check().Supports(Feature.DensifyStage);
+            TestEnvironment.RequireServer().Supports(Feature.DensifyStage);
             var collection = CreateWeatherCollection();
             var subject = collection.Aggregate();
 
@@ -80,7 +85,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Densify_time_series_data_example_using_linq_should_work()
         {
-            RequireServer.Check().Supports(Feature.DensifyStage);
+            TestEnvironment.RequireServer().Supports(Feature.DensifyStage);
             var collection = CreateWeatherCollection();
             var subject = collection.AsQueryable();
 
@@ -118,7 +123,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(true)]
         public void Densify_the_full_range_of_values_example_using_aggregate_should_work(bool usingExpressions)
         {
-            RequireServer.Check().Supports(Feature.DensifyStage);
+            TestEnvironment.RequireServer().Supports(Feature.DensifyStage);
             var collection = CreateCoffeeCollection();
             var subject = collection.Aggregate();
 
@@ -168,7 +173,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Densify_the_full_range_of_values_example_using_linq_should_work()
         {
-            RequireServer.Check().Supports(Feature.DensifyStage);
+            TestEnvironment.RequireServer().Supports(Feature.DensifyStage);
             var collection = CreateCoffeeCollection();
             var subject = collection.AsQueryable();
 
@@ -209,7 +214,7 @@ namespace MongoDB.Driver.Tests
         [InlineData(true)]
         public void Densify_values_within_each_partition_example_using_aggregate_should_work(bool usingExpressions)
         {
-            RequireServer.Check().Supports(Feature.DensifyStage);
+            TestEnvironment.RequireServer().Supports(Feature.DensifyStage);
             var collection = CreateCoffeeCollection();
             var subject = collection.Aggregate();
 
@@ -251,7 +256,7 @@ namespace MongoDB.Driver.Tests
         [Fact]
         public void Densify_values_within_each_partition_example_using_linq_should_work()
         {
-            RequireServer.Check().Supports(Feature.DensifyStage);
+            TestEnvironment.RequireServer().Supports(Feature.DensifyStage);
             var collection = CreateCoffeeCollection();
             var subject = collection.AsQueryable();
 

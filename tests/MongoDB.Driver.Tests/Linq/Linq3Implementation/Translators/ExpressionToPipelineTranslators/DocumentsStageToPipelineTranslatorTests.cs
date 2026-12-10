@@ -30,10 +30,15 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4220.
     public class DocumentsStageToPipelineTranslatorTests : Linq3IntegrationTest
     {
+        public DocumentsStageToPipelineTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Test_a_pipeline_stage_using_aggregate_with_aggregate_expression_should_work()
         {
-            RequireServer.Check().Supports(Feature.DocumentsStage);
+            TestEnvironment.RequireServer().Supports(Feature.DocumentsStage);
             var database = GetDatabase();
             var json =
                 @"
@@ -68,7 +73,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Test_a_pipeline_stage_using_aggregate_with_enumerable_documents_should_work()
         {
-            RequireServer.Check().Supports(Feature.DocumentsStage);
+            TestEnvironment.RequireServer().Supports(Feature.DocumentsStage);
             var database = GetDatabase();
             var documents = new C[]
             {
@@ -99,7 +104,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Test_a_pipeline_stage_using_fluent_aggregate_with_aggregate_expression_should_work()
         {
-            RequireServer.Check().Supports(Feature.DocumentsStage);
+            TestEnvironment.RequireServer().Supports(Feature.DocumentsStage);
             var database = GetDatabase();
             var json =
                 @"
@@ -133,7 +138,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Test_a_pipeline_stage_using_fluent_aggregate_with_enumerable_documents_should_work()
         {
-            RequireServer.Check().Supports(Feature.DocumentsStage);
+            TestEnvironment.RequireServer().Supports(Feature.DocumentsStage);
             var database = GetDatabase();
             var documents = new C[]
             {

@@ -22,6 +22,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class UpdateRequestTests : OperationTestBase
     {
+        public UpdateRequestTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Constructor_should_throw_when_filter_is_null()
         {

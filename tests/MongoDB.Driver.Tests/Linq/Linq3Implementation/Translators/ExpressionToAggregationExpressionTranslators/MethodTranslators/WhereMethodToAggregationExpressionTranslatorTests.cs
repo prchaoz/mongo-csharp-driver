@@ -69,7 +69,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Enumerable_Where_with_index_should_work()
         {
-            RequireServer.Check().Supports(Feature.ArrayIndexAs);
+            TestEnvironment.RequireServer().Supports(Feature.ArrayIndexAs);
 
             var collection = Fixture.Collection;
 
@@ -125,7 +125,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Queryable_Where_with_index_should_work()
         {
-            RequireServer.Check().Supports(Feature.ArrayIndexAs);
+            TestEnvironment.RequireServer().Supports(Feature.ArrayIndexAs);
 
             var collection = Fixture.Collection;
 

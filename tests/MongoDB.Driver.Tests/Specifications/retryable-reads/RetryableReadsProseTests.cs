@@ -33,8 +33,25 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Specifications.retryable_reads
 {
     [Trait("Category", "Integration")]
-    public class RetryableReadsProseTests
+    public class RetryableReadsProseTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+        private DriverTestEnvironment _environmentWithMultipleShardRouters;
+
+        public RetryableReadsProseTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environmentWithMultipleShardRouters = await _fixture.GetEnvironmentWithMultipleShardRoutersAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Theory]
         [ParameterAttributeData]
         public async Task PoolClearedError_read_retryablity_test([Values(true, false)] bool async)
@@ -56,9 +73,9 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
                 }}");
 
             IServerSelector failPointSelector = new ReadPreferenceServerSelector(ReadPreference.Primary);
-            var settings = DriverTestConfiguration.GetClientSettings();
+            var settings = _environment.GetClientSettings();
 
-            if (CoreTestConfiguration.Cluster.Description.Type == ClusterType.Sharded)
+            if (_environment.Cluster.Description.Type == ClusterType.Sharded)
             {
                 var serverAddress = settings.Servers.First();
                 settings.Servers = new[] { serverAddress };
@@ -76,11 +93,11 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
                .Capture<ConnectionPoolCheckingOutConnectionFailedEvent>()
                .CaptureCommandEvents("find");
 
-            using var failPoint = FailPoint.Configure(failPointSelector, failPointCommand);
+            using var failPoint = FailPoint.Configure(_environment, failPointSelector, failPointCommand);
 
             using var client = CreateClient(settings, eventCapturer, heartbeatInterval);
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
             eventCapturer.Clear();
 
@@ -117,7 +134,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
         [ParameterAttributeData]
         public async Task Sharded_cluster_retryable_reads_are_retried_on_different_mongos_if_available([Values(true, false)] bool async)
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .ClusterTypes(ClusterType.Sharded)
                 .MultipleMongoses(true);
 
@@ -134,22 +151,21 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
 
             var eventCapturer = new EventCapturer().CaptureCommandEvents("find");
 
-            using var client = DriverTestConfiguration.CreateMongoClient(
+            using var client = _environmentWithMultipleShardRouters.CreateMongoClient(
                 s =>
                 {
                     s.RetryReads = true;
                     s.ClusterConfigurator = b => b.Subscribe(eventCapturer);
-                },
-                useMultipleShardRouters: true);
+                });
 
             var failPointServerSelector1 = new EndPointServerSelector(client.Cluster.Description.Servers[0].EndPoint);
             var failPointServerSelector2 = new EndPointServerSelector(client.Cluster.Description.Servers[1].EndPoint);
 
-            using var failPoint1 = FailPoint.Configure(failPointServerSelector1, failPointCommand, cluster: client.GetClusterInternal());
-            using var failPoint2 = FailPoint.Configure(failPointServerSelector2, failPointCommand, cluster: client.GetClusterInternal());
+            using var failPoint1 = FailPoint.Configure(failPointServerSelector1, failPointCommand, withAsync: null, cluster: client.GetClusterInternal());
+            using var failPoint2 = FailPoint.Configure(failPointServerSelector2, failPointCommand, withAsync: null, cluster: client.GetClusterInternal());
 
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
             var exception = async ?
                 await Record.ExceptionAsync(() => collection.FindAsync(Builders<BsonDocument>.Filter.Empty)) :
@@ -167,7 +183,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
         [ParameterAttributeData]
         public async Task Sharded_cluster_retryable_reads_are_retried_on_same_mongos_if_no_other_is_available([Values(true, false)] bool async)
         {
-            RequireServer.Check().ClusterTypes(ClusterType.Sharded);
+            _environment.RequireServer().ClusterTypes(ClusterType.Sharded);
 
             var failPointCommand = BsonDocument.Parse(
                 @"{
@@ -182,22 +198,21 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
 
             var eventCapturer = new EventCapturer().CaptureCommandEvents("find");
 
-            using var client = DriverTestConfiguration.CreateMongoClient(
+            using var client = _environment.CreateMongoClient(
                 s =>
                 {
                     s.RetryReads = true;
                     s.DirectConnection = false;
                     s.ClusterConfigurator = b => b.Subscribe(eventCapturer);
-                },
-                useMultipleShardRouters: false);
-            DriverTestConfiguration.WaitForAllServersToBeConnected(client.GetClusterInternal());
+                });
+            DriverTestEnvironment.WaitForAllServersToBeConnected(client.GetClusterInternal());
 
             var failPointServerSelector = new EndPointServerSelector(client.Cluster.Description.Servers[0].EndPoint);
 
-            using var failPoint = FailPoint.Configure(failPointServerSelector, failPointCommand);
+            using var failPoint = FailPoint.Configure(_environment, failPointServerSelector, failPointCommand);
 
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
             _ = async ?
                 await collection.FindAsync(Builders<BsonDocument>.Filter.Empty) :
@@ -218,10 +233,10 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
         // https://github.com/mongodb/specifications/blob/19ed647f6d6ca2de231e21de25bd1279f6d0bd14/source/retryable-reads/tests/README.md?plain=1#L130
         public async Task Retryable_reads_caused_by_overload_error_retried_on_different_replicaset_server([Values(true, false)] bool async)
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .VersionGreaterThanOrEqualTo("4.4")
                 .ClusterTypes(ClusterType.ReplicaSet)
-                .Cluster(c => DriverTestConfiguration.GetReplicaSetNumberOfDataBearingMembers(c) > 1, "Replicaset cluster must have more then 1 data-bearing nodes.");
+                .Cluster(c => DriverTestEnvironment.GetReplicaSetNumberOfDataBearingMembers(c) > 1, "Replicaset cluster must have more then 1 data-bearing nodes.");
 
             var failPointCommand = BsonDocument.Parse(
                 @"{
@@ -236,7 +251,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
 
             var eventCapturer = new EventCapturer().CaptureCommandEvents("find");
 
-            using var client = DriverTestConfiguration.CreateMongoClient(
+            using var client = _environment.CreateMongoClient(
                 s =>
                 {
                     s.RetryReads = true;
@@ -244,14 +259,13 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
                     s.ClusterConfigurator = b => b.Subscribe(eventCapturer);
                     s.ReadPreference = ReadPreference.PrimaryPreferred;
                 },
-                useMultipleShardRouters: false,
                 waitForAllServersToBeConnected: true);
 
             var failPointServerSelector = new ReadPreferenceServerSelector(ReadPreference.Primary);
-            using var failPoint = FailPoint.Configure(failPointServerSelector, failPointCommand);
+            using var failPoint = FailPoint.Configure(_environment, failPointServerSelector, failPointCommand);
 
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
             _ = async ?
                 await collection.FindAsync(Builders<BsonDocument>.Filter.Empty) :
@@ -268,7 +282,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
         // https://github.com/mongodb/specifications/blob/19ed647f6d6ca2de231e21de25bd1279f6d0bd14/source/retryable-reads/tests/README.md?plain=1#L160C10-L160C97
         public async Task Retryable_reads_caused_by_non_overload_error_retried_on_same_replicaset_server([Values(true, false)] bool async)
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .VersionGreaterThanOrEqualTo("4.4")
                 .ClusterTypes(ClusterType.ReplicaSet);
 
@@ -285,21 +299,20 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
 
             var eventCapturer = new EventCapturer().CaptureCommandEvents("find");
 
-            using var client = DriverTestConfiguration.CreateMongoClient(
+            using var client = _environment.CreateMongoClient(
                 s =>
                 {
                     s.RetryReads = true;
                     s.ClusterConfigurator = b => b.Subscribe(eventCapturer);
                     s.ReadPreference = ReadPreference.PrimaryPreferred;
                 },
-                useMultipleShardRouters: false,
                 waitForAllServersToBeConnected: true);
 
             var failPointServerSelector = new ReadPreferenceServerSelector(ReadPreference.Primary);
-            using var failPoint = FailPoint.Configure(failPointServerSelector, failPointCommand);
+            using var failPoint = FailPoint.Configure(_environment, failPointServerSelector, failPointCommand);
 
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
             _ = async ?
                 await collection.FindAsync(Builders<BsonDocument>.Filter.Empty) :
@@ -315,7 +328,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
         // https://github.com/mongodb/specifications/blob/master/source/retryable-reads/tests/README.md#4-test-that-drivers-set-the-maximum-number-of-retries-for-all-retryable-read-errors-when-an-overload-error-is-encountered
         public void Max_retries_for_all_retryable_read_errors_when_overload_error_encountered()
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .ClusterTypes(ClusterType.ReplicaSet)
                 .VersionGreaterThanOrEqualTo("4.4.0");
 
@@ -346,10 +359,10 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
             var secondFailPointConfigured = false;
             FailPoint secondFailPoint = null;
 
-            using var firstFailPoint = FailPoint.Configure(firstFailPointCommand);
+            using var firstFailPoint = FailPoint.Configure(_environment, firstFailPointCommand);
 
             var eventCapturer = new EventCapturer().CaptureCommandEvents("find");
-            using var client = DriverTestConfiguration.CreateMongoClient(s =>
+            using var client = _environment.CreateMongoClient(s =>
             {
                 s.RetryReads = true;
                 s.ClusterConfigurator = b =>
@@ -359,7 +372,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
                     {
                         if (e is { CommandName: "find", Failure: MongoCommandException { Code: 91 } } && !secondFailPointConfigured)
                         {
-                            secondFailPoint = FailPoint.Configure(secondFailPointCommand);
+                            secondFailPoint = FailPoint.Configure(_environment, secondFailPointCommand);
                             secondFailPointConfigured = true;
                         }
                     });
@@ -368,8 +381,8 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
 
             try
             {
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
                 var exception = Record.Exception(() => collection.FindSync(Builders<BsonDocument>.Filter.Empty));
                 exception.Should().BeAssignableTo<MongoException>();
@@ -387,7 +400,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
         // https://github.com/mongodb/specifications/blob/master/source/retryable-reads/tests/README.md#5-test-that-drivers-do-not-apply-backoff-to-non-overload-errors
         public void Backoff_is_not_applied_to_non_overload_errors()
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .ClusterTypes(ClusterType.ReplicaSet)
                 .VersionGreaterThanOrEqualTo("4.4.0");
 
@@ -418,10 +431,10 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
             var secondFailPointConfigured = false;
             FailPoint secondFailPoint = null;
 
-            using var firstFailPoint = FailPoint.Configure(firstFailPointCommand);
+            using var firstFailPoint = FailPoint.Configure(_environment, firstFailPointCommand);
 
             var eventCapturer = new EventCapturer().CaptureCommandEvents("find");
-            using var client = DriverTestConfiguration.CreateMongoClient(s =>
+            using var client = _environment.CreateMongoClient(s =>
             {
                 s.RetryReads = true;
                 s.ClusterConfigurator = b =>
@@ -431,7 +444,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
                     {
                         if (e is { CommandName: "find", Failure: MongoCommandException { Code: 91 } } && !secondFailPointConfigured)
                         {
-                            secondFailPoint = FailPoint.Configure(secondFailPointCommand);
+                            secondFailPoint = FailPoint.Configure(_environment, secondFailPointCommand);
                             secondFailPointConfigured = true;
                         }
                     });
@@ -440,8 +453,8 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
 
             try
             {
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
                 var exception = Record.Exception(() => collection.FindSync(Builders<BsonDocument>.Filter.Empty));
                 exception.Should().BeAssignableTo<MongoException>();
@@ -461,12 +474,12 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
         // private methods
         private IMongoClient CreateClient(MongoClientSettings mongoClientSettings, EventCapturer eventCapturer, TimeSpan heartbeatInterval, string applicationName = null)
         {
-            var clonedClientSettings = mongoClientSettings ?? DriverTestConfiguration.Client.Settings.Clone();
+            var clonedClientSettings = mongoClientSettings ?? _environment.Client.Settings.Clone();
             clonedClientSettings.ApplicationName = applicationName;
             clonedClientSettings.HeartbeatInterval = heartbeatInterval;
             clonedClientSettings.ClusterConfigurator = builder => builder.Subscribe(eventCapturer);
 
-            return DriverTestConfiguration.CreateMongoClient(clonedClientSettings);
+            return _environment.CreateMongoClient(clonedClientSettings);
         }
     }
 }

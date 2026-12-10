@@ -37,7 +37,8 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
         private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, object>> __kmsProviders = new();
         private const string KmsProviderFilterDelimiter = ";";
         private static readonly string __defaultMongocryptdPath = Environment.GetEnvironmentVariable("MONGODB_BINARIES") ?? "";
-        private static readonly Lazy<(bool IsValid, SemanticVersion Version)> __defaultCsfleSetupState = new(IsDefaultCsfleSetupValid, isThreadSafe: true);
+        // keyed by the server version, because the check compares the mongocryptd version with it
+        private static readonly ConcurrentDictionary<string, (bool IsValid, SemanticVersion Version)> __defaultCsfleSetupStates = new();
 
         private static IReadOnlyDictionary<string, object> CreateKmsProvider(string name)
         {
@@ -134,17 +135,20 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
 
         private const string LocalMasterKey = "Mng0NCt4ZHVUYUJCa1kxNkVyNUR1QURhZ2h2UzR2d2RrZzh0cFBwM3R6NmdWMDFBMUN3YkQ5aXRRMkhGRGdQV09wOGVNYUMxT2k3NjZKelhaQmRCZGJkTXVyZG9uSjFk";
 
-        public static void ConfigureDefaultExtraOptions(Dictionary<string, object> extraOptions)
+        public static void ConfigureDefaultExtraOptions(DriverTestEnvironment environment, Dictionary<string, object> extraOptions)
         {
+            Ensure.IsNotNull(environment, nameof(environment));
             Ensure.IsNotNull(extraOptions, nameof(extraOptions));
 
             if (!extraOptions.TryGetValue("mongocryptdSpawnPath", out object value))
             {
                 extraOptions.Add("mongocryptdSpawnPath", __defaultMongocryptdPath);
 
-                if (!__defaultCsfleSetupState.Value.IsValid)
+                var serverVersion = environment.ServerVersion;
+                var defaultCsfleSetupState = __defaultCsfleSetupStates.GetOrAdd(serverVersion.ToString(), _ => IsDefaultCsfleSetupValid(serverVersion));
+                if (!defaultCsfleSetupState.IsValid)
                 {
-                    throw new Exception($"The configured mongocryptd version {__defaultCsfleSetupState.Value.Version} doesn't match the server version {CoreTestConfiguration.ServerVersion}.");
+                    throw new Exception($"The configured mongocryptd version {defaultCsfleSetupState.Version} doesn't match the server version {serverVersion}.");
                 }
             }
 
@@ -194,7 +198,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
 
             if (!extraOptions.ContainsKey("cryptSharedLibPath"))
             {
-                var cryptSharedLibPath = CoreTestConfiguration.GetCryptSharedLibPath();
+                var cryptSharedLibPath = DriverTestEnvironment.GetCryptSharedLibPath();
                 if (cryptSharedLibPath != null)
                 {
                     extraOptions.Add("cryptSharedLibPath", cryptSharedLibPath);
@@ -351,9 +355,9 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
         /// <summary>
         /// Ensure that used mongocryptd corresponds to used server.
         /// </summary>
-        private static (bool IsValid, SemanticVersion MongocryptdVersion) IsDefaultCsfleSetupValid()
+        private static (bool IsValid, SemanticVersion MongocryptdVersion) IsDefaultCsfleSetupValid(SemanticVersion serverVersion)
         {
-            var cryptSharedLibPath = CoreTestConfiguration.GetCryptSharedLibPath();
+            var cryptSharedLibPath = DriverTestEnvironment.GetCryptSharedLibPath();
             if (cryptSharedLibPath != null)
             {
                 var dummyNamespace = CollectionNamespace.FromFullName("db.dummy");
@@ -382,7 +386,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
             }
 
             var configuredMongocryptdVersion = GetMongocryptdVersion(__defaultMongocryptdPath);
-            if (CompareSemanticVersionsAsReleased(configuredMongocryptdVersion, CoreTestConfiguration.ServerVersion) < 0)
+            if (CompareSemanticVersionsAsReleased(configuredMongocryptdVersion, serverVersion) < 0)
             {
                 return (IsValid: false, MongocryptdVersion: configuredMongocryptdVersion);
             }

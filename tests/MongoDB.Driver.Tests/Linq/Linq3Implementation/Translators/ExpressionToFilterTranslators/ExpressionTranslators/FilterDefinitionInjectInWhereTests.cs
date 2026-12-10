@@ -22,10 +22,15 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-3979.
     public class FilterDefinitionInjectInWhereTests : Linq3IntegrationTest
     {
+        public FilterDefinitionInjectInWhereTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Inject_should_work()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = TestEnvironment.Client;
             var database = client.GetDatabase("test");
             var collection = database.GetCollection<C>("test");
 
@@ -43,7 +48,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
         [Fact]
         public void Inject_embedded_in_an_expression_should_work()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = TestEnvironment.Client;
             var database = client.GetDatabase("test");
             var collection = database.GetCollection<C>("test");
 

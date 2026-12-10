@@ -136,7 +136,7 @@ public class FindFilterAndProjectionWithFirstOverArrayTests : LinqIntegrationTes
                 }
             }
             """;
-        if (!Feature.FilterLimit.IsSupported(CoreTestConfiguration.MaxWireVersion))
+        if (!Feature.FilterLimit.IsSupported(TestEnvironment.MaxWireVersion))
         {
             expectedTranslation = Regex.Replace(expectedTranslation, @",\s+limit : 1", "");
         }

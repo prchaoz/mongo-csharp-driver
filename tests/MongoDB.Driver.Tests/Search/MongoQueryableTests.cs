@@ -15,6 +15,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver.Linq;
@@ -23,8 +24,23 @@ using Xunit;
 namespace MongoDB.Driver.Tests.Search
 {
     [Trait("Category", "Integration")]
-    public class MongoQueryableTests
+    public class MongoQueryableTests : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public MongoQueryableTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         [Fact]
         public void Search()
         {
@@ -83,9 +99,9 @@ namespace MongoDB.Driver.Tests.Search
 
         private IQueryable<Person> CreateSubject()
         {
-            var client = DriverTestConfiguration.Client;
-            var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            var collection = database.GetCollection<Person>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var client = _environment.Client;
+            var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            var collection = database.GetCollection<Person>(_fixture.CollectionNamespace.CollectionName);
             return collection.AsQueryable();
         }
 

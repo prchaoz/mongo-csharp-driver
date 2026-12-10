@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Clusters;
@@ -26,13 +27,28 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
 {
     [Trait("Category", "Integration")]
     // https://github.com/mongodb/specifications/blob/master/source/retryable-writes/tests/README.md#6-test-error-propagation-after-encountering-multiple-errors
-    public class ErrorPropagationAfterMultipleErrors
+    public class ErrorPropagationAfterMultipleErrors : IAsyncLifetime
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public ErrorPropagationAfterMultipleErrors(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+        }
+
+        public Task DisposeAsync() => Task.CompletedTask;
+
         // Case 1: only errors without NoWritesPerformed — driver should return the last error (10107).
         [Fact]
         public void Only_errors_without_NoWritesPerformed_return_last_error()
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .ClusterTypes(ClusterType.ReplicaSet)
                 .VersionGreaterThanOrEqualTo("6.0.0");
 
@@ -63,16 +79,16 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
             var secondFailPointConfigured = false;
             FailPoint secondFailPoint = null;
 
-            using var firstFailPoint = FailPoint.Configure(firstFailPointCommand);
+            using var firstFailPoint = FailPoint.Configure(_environment, firstFailPointCommand);
 
-            using var client = DriverTestConfiguration.CreateMongoClient(s =>
+            using var client = _environment.CreateMongoClient(s =>
             {
                 s.RetryWrites = true;
                 s.ClusterConfigurator = b => b.Subscribe<CommandFailedEvent>(e =>
                 {
                     if (e is { CommandName: "insert", Failure: MongoCommandException { Code: 91 } } && !secondFailPointConfigured)
                     {
-                        secondFailPoint = FailPoint.Configure(secondFailPointCommand);
+                        secondFailPoint = FailPoint.Configure(_environment, secondFailPointCommand);
                         secondFailPointConfigured = true;
                     }
                 });
@@ -80,8 +96,8 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
 
             try
             {
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
                 var exception = Assert.ThrowsAny<MongoCommandException>(() => collection.InsertOne(new BsonDocument("x", 1)));
                 exception.Code.Should().Be(10107);
@@ -96,7 +112,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
         [Fact]
         public void Only_errors_with_NoWritesPerformed_return_original_error()
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .ClusterTypes(ClusterType.ReplicaSet)
                 .VersionGreaterThanOrEqualTo("6.0.0");
 
@@ -127,16 +143,16 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
             var secondFailPointConfigured = false;
             FailPoint secondFailPoint = null;
 
-            using var firstFailPoint = FailPoint.Configure(firstFailPointCommand);
+            using var firstFailPoint = FailPoint.Configure(_environment, firstFailPointCommand);
 
-            using var client = DriverTestConfiguration.CreateMongoClient(s =>
+            using var client = _environment.CreateMongoClient(s =>
             {
                 s.RetryWrites = true;
                 s.ClusterConfigurator = b => b.Subscribe<CommandFailedEvent>(e =>
                 {
                     if (e is { CommandName: "insert", Failure: MongoCommandException { Code: 91 } } && !secondFailPointConfigured)
                     {
-                        secondFailPoint = FailPoint.Configure(secondFailPointCommand);
+                        secondFailPoint = FailPoint.Configure(_environment, secondFailPointCommand);
                         secondFailPointConfigured = true;
                     }
                 });
@@ -144,8 +160,8 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
 
             try
             {
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
                 var exception = Assert.ThrowsAny<MongoCommandException>(() => collection.InsertOne(new BsonDocument("x", 1)));
                 exception.Code.Should().Be(91);
@@ -160,7 +176,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
         [Fact]
         public void Mixed_errors_return_original_error_without_NoWritesPerformed()
         {
-            RequireServer.Check()
+            _environment.RequireServer()
                 .ClusterTypes(ClusterType.ReplicaSet)
                 .VersionGreaterThanOrEqualTo("6.0.0");
 
@@ -191,16 +207,16 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
             var secondFailPointConfigured = false;
             FailPoint secondFailPoint = null;
 
-            using var firstFailPoint = FailPoint.Configure(firstFailPointCommand);
+            using var firstFailPoint = FailPoint.Configure(_environment, firstFailPointCommand);
 
-            using var client = DriverTestConfiguration.CreateMongoClient(s =>
+            using var client = _environment.CreateMongoClient(s =>
             {
                 s.RetryWrites = true;
                 s.ClusterConfigurator = b => b.Subscribe<CommandFailedEvent>(e =>
                 {
                     if (e is { CommandName: "insert", Failure: MongoCommandException { Code: 91 } } && !secondFailPointConfigured)
                     {
-                        secondFailPoint = FailPoint.Configure(secondFailPointCommand);
+                        secondFailPoint = FailPoint.Configure(_environment, secondFailPointCommand);
                         secondFailPointConfigured = true;
                     }
                 });
@@ -208,8 +224,8 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_writes.prose_tests
 
             try
             {
-                var database = client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-                var collection = database.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+                var database = client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+                var collection = database.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
 
                 var exception = Assert.ThrowsAny<MongoCommandException>(() => collection.InsertOne(new BsonDocument("x", 1)));
                 exception.Code.Should().Be(91);

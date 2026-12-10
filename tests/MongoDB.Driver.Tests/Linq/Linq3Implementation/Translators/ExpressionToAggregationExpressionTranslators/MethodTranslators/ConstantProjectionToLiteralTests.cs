@@ -22,6 +22,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4062.
     public class ConstantProjectionToLiteralTests : Linq3IntegrationTest
     {
+        public ConstantProjectionToLiteralTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void Project_anonymous_class_constant_should_work()
         {

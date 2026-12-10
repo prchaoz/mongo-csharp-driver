@@ -18,6 +18,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Bindings;
@@ -31,6 +32,14 @@ namespace MongoDB.Driver.Tests.GridFS
 {
     public class GridFSDownloadStreamBaseTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public GridFSDownloadStreamBaseTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         // public methods
         [Fact]
         public void CanRead_should_return_true()
@@ -147,12 +156,13 @@ namespace MongoDB.Driver.Tests.GridFS
         [Theory]
         [ParameterAttributeData]
         [Trait("Category", "Integration")]
-        public void CopyTo_should_copy_stream(
+        public async Task CopyTo_should_copy_stream(
             [Values(0.0, 0.5, 1.0, 1.5, 2.0, 2.5)] double contentSizeMultiple,
             [Values(null, 128)] int? bufferSize,
             [Values(false, true)] bool async)
         {
-            RequireServer.Check();
+            _environment = await _fixture.GetEnvironmentAsync();
+            _environment.RequireServer();
             var bucket = CreateBucket(128);
             var contentSize = (int)(bucket.Options.ChunkSizeBytes * contentSizeMultiple);
             var content = CreateContent(contentSize);
@@ -221,9 +231,10 @@ namespace MongoDB.Driver.Tests.GridFS
         [Theory]
         [ParameterAttributeData]
         [Trait("Category", "Integration")]
-        public void Flush_should_not_throw(
+        public async Task Flush_should_not_throw(
             [Values(false, true)] bool async)
         {
+            _environment = await _fixture.GetEnvironmentAsync();
             var bucket = CreateBucket(128);
             var content = CreateContent();
             var id = CreateGridFSFile(bucket, content);
@@ -290,8 +301,8 @@ namespace MongoDB.Driver.Tests.GridFS
         // private methods
         private IGridFSBucket CreateBucket(int chunkSize)
         {
-            var client = DriverTestConfiguration.Client;
-            var databaseNamespace = DriverTestConfiguration.DatabaseNamespace;
+            var client = _environment.Client;
+            var databaseNamespace = _fixture.DatabaseNamespace;
             var database = client.GetDatabase(databaseNamespace.DatabaseName);
             var bucketOptions = new GridFSBucketOptions { ChunkSizeBytes = chunkSize };
             return new GridFSBucket(database, bucketOptions);

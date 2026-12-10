@@ -29,6 +29,11 @@ namespace MongoDB.Driver.Tests
 {
     public class IFindFluentExtensionsTests : Linq3IntegrationTest
     {
+        public IFindFluentExtensionsTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         // public methods
         [Theory]
         [ParameterAttributeData]

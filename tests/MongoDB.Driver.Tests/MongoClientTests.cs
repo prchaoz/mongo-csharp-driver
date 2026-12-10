@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Bindings;
@@ -32,6 +33,14 @@ namespace MongoDB.Driver.Tests
     [Trait("Category", "Integration")]
     public class MongoClientTests
     {
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public MongoClientTests(MongoServerFixture fixture)
+        {
+            _fixture = fixture;
+        }
+
         [Fact]
         public void constructor_with_settings_should_throw_when_settings_is_null()
         {
@@ -167,13 +176,14 @@ namespace MongoDB.Driver.Tests
 
         [Theory]
         [ParameterAttributeData]
-        public void DropDatabase_should_invoke_the_correct_operation(
+        public async Task DropDatabase_should_invoke_the_correct_operation(
             [Values(false, true)] bool usingSession,
             [Values(false, true)] bool async)
         {
+            _environment = await _fixture.GetEnvironmentAsync();
             var operationExecutor = new MockOperationExecutor();
             var writeConcern = new WriteConcern(1);
-            var subject = new MongoClient(DriverTestConfiguration.GetClientSettings(), _ => operationExecutor).WithWriteConcern(writeConcern);
+            var subject = new MongoClient(_environment.GetClientSettings(), _ => operationExecutor).WithWriteConcern(writeConcern);
             var session = CreateClientSession();
             using var cancellationTokenSource = new CancellationTokenSource();
             var cancellationToken = cancellationTokenSource.Token;
@@ -219,12 +229,13 @@ namespace MongoDB.Driver.Tests
 
         [Theory]
         [ParameterAttributeData]
-        public void ListDatabaseNames_should_invoke_the_correct_operation(
+        public async Task ListDatabaseNames_should_invoke_the_correct_operation(
             [Values(false, true)] bool usingSession,
             [Values(false, true)] bool async)
         {
+            _environment = await _fixture.GetEnvironmentAsync();
             var operationExecutor = new MockOperationExecutor();
-            var subject = new MongoClient(DriverTestConfiguration.GetClientSettings(), _ => operationExecutor);
+            var subject = new MongoClient(_environment.GetClientSettings(), _ => operationExecutor);
             var session = CreateClientSession();
             using var cancellationTokenSource = new CancellationTokenSource();
             var cancellationToken = cancellationTokenSource.Token;
@@ -313,12 +324,13 @@ namespace MongoDB.Driver.Tests
 
         [Theory]
         [ParameterAttributeData]
-        public void ListDatabases_should_invoke_the_correct_operation(
+        public async Task ListDatabases_should_invoke_the_correct_operation(
             [Values(false, true)] bool usingSession,
             [Values(false, true)] bool async)
         {
+            _environment = await _fixture.GetEnvironmentAsync();
             var operationExecutor = new MockOperationExecutor();
-            var subject = new MongoClient(DriverTestConfiguration.GetClientSettings(), _ => operationExecutor);
+            var subject = new MongoClient(_environment.GetClientSettings(), _ => operationExecutor);
             var session = CreateClientSession();
             using var cancellationTokenSource = new CancellationTokenSource();
             var cancellationToken = cancellationTokenSource.Token;
@@ -372,12 +384,13 @@ namespace MongoDB.Driver.Tests
 
         [Theory]
         [ParameterAttributeData]
-        public void Watch_should_invoke_the_correct_operation(
+        public async Task Watch_should_invoke_the_correct_operation(
             [Values(false, true)] bool usingSession,
             [Values(false, true)] bool async)
         {
+            _environment = await _fixture.GetEnvironmentAsync();
             var operationExecutor = new MockOperationExecutor();
-            var clientSettings = DriverTestConfiguration.GetClientSettings();
+            var clientSettings = _environment.GetClientSettings();
             var subject = new MongoClient(clientSettings, _ => operationExecutor);
             var session = usingSession ? CreateClientSession() : null;
             var pipeline = new EmptyPipelineDefinition<ChangeStreamDocument<BsonDocument>>().Limit(1);

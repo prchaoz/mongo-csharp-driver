@@ -24,6 +24,11 @@ namespace MongoDB.Driver.Tests.Linq.Integration;
 // Regression test for CSHARP-4734.
 public class FindWithRawStringProjectionResultsTests : Linq3IntegrationTest
 {
+    public FindWithRawStringProjectionResultsTests(MongoServerFixture fixture)
+        : base(fixture)
+    {
+    }
+
     [Theory]
     [InlineData("{ X : false }", "{ _id : 1 }")]
     [InlineData("{ X : true }", "{ _id : 1, X : 2 }")]

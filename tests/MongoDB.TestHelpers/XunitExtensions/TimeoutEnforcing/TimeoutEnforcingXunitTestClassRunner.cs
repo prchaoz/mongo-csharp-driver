@@ -26,8 +26,35 @@ namespace MongoDB.TestHelpers.XunitExtensions.TimeoutEnforcing
     [DebuggerStepThrough]
     internal sealed class TimeoutEnforcingXunitTestClassRunner : XunitTestClassRunner
     {
+        private readonly IDictionary<Type, object> _fixtureMappings;
+
         public TimeoutEnforcingXunitTestClassRunner(ITestClass testClass, IReflectionTypeInfo @class, IEnumerable<IXunitTestCase> testCases, IMessageSink diagnosticMessageSink, IMessageBus messageBus, ITestCaseOrderer testCaseOrderer, ExceptionAggregator aggregator, CancellationTokenSource cancellationTokenSource, IDictionary<Type, object> collectionFixtureMappings) : base(testClass, @class, testCases, diagnosticMessageSink, messageBus, testCaseOrderer, aggregator, cancellationTokenSource, collectionFixtureMappings)
         {
+            _fixtureMappings = collectionFixtureMappings;
+        }
+
+        protected override void CreateClassFixture(Type fixtureType)
+        {
+            base.CreateClassFixture(fixtureType);
+
+            // xunit calls InitializeAsync of the class fixtures only after all of them have been created
+            if (ClassFixtureMappings.TryGetValue(fixtureType, out var classFixture) && classFixture != null)
+            {
+                Aggregator.Run(() => SetAssemblyFixtures(classFixture));
+            }
+        }
+
+        private void SetAssemblyFixtures(object classFixture)
+        {
+            foreach (var @interface in classFixture.GetType().GetInterfaces())
+            {
+                if (@interface.IsGenericType &&
+                    @interface.GetGenericTypeDefinition() == typeof(IAssemblyFixtureAware<>) &&
+                    _fixtureMappings.TryGetValue(@interface.GetGenericArguments()[0], out var assemblyFixture))
+                {
+                    @interface.GetMethod(nameof(IAssemblyFixtureAware<object>.SetAssemblyFixture)).Invoke(classFixture, new[] { assemblyFixture });
+                }
+            }
         }
 
         protected override Task<RunSummary> RunTestMethodAsync(ITestMethod testMethod, IReflectionMethodInfo method, IEnumerable<IXunitTestCase> testCases, object[] constructorArguments) =>

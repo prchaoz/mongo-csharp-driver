@@ -27,6 +27,11 @@ namespace MongoDB.Driver.Tests.Linq.Integration
     // Regression test for CSHARP-1950.
     public class StringInQueryableTests : Linq3IntegrationTest
     {
+        public StringInQueryableTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Fact]
         public void StringIn_with_no_arguments_should_work()
         {

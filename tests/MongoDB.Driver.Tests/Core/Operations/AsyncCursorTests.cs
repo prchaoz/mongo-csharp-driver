@@ -701,6 +701,11 @@ namespace MongoDB.Driver.Core.Operations
 
     public class AsyncCursorIntegrationTests : OperationTestBase
     {
+        public AsyncCursorIntegrationTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Theory]
         [InlineData(0, 1000)]
         [InlineData(2, 2)]
@@ -710,7 +715,7 @@ namespace MongoDB.Driver.Core.Operations
         [InlineData(4, 1000)]
         public void Session_reference_count_should_be_decremented_as_soon_as_possible(int collectionSize, int batchSize)
         {
-            RequireServer.Check();
+            TestEnvironment.RequireServer();
             DropCollection();
             var documents = Enumerable.Range(1, collectionSize).Select(n => new BsonDocument("_id", n));
             Insert(documents);
@@ -718,7 +723,7 @@ namespace MongoDB.Driver.Core.Operations
             _session.ReferenceCount().Should().Be(1);
             using (var session = _session.Fork())
             using (var operationContext = new OperationContext(session))
-            using (var binding = new ReadPreferenceBinding(CoreTestConfiguration.Cluster, ReadPreference.Primary))
+            using (var binding = new ReadPreferenceBinding(TestEnvironment.Cluster, ReadPreference.Primary))
             using (var channelSource = (ChannelSourceHandle)binding.GetReadChannelSource(operationContext))
             using (var channel = channelSource.GetChannel(operationContext))
             {

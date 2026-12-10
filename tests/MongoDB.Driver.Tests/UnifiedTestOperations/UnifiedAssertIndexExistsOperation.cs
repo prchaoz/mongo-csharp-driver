@@ -23,14 +23,17 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
     public class UnifiedAssertIndexExistsOperation : IUnifiedSpecialTestOperation
     {
         private readonly string _collectionName;
+        private readonly DriverTestEnvironment _environment;
         private readonly string _databaseName;
         private readonly string _indexName;
 
         public UnifiedAssertIndexExistsOperation(
+            DriverTestEnvironment environment,
             string databaseName,
             string collectionName,
             string indexName)
         {
+            _environment = environment;
             _databaseName = databaseName;
             _collectionName = collectionName;
             _indexName = indexName;
@@ -38,7 +41,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
 
         public void Execute()
         {
-            var client = DriverTestConfiguration.Client;
+            var client = _environment.Client;
             var database = client.GetDatabase(_databaseName);
             var collection = database.GetCollection<BsonDocument>(_collectionName);
             var indexes = collection.Indexes.List().ToList();
@@ -50,6 +53,13 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
 
     public class UnifiedAssertIndexExistsOperationBuilder
     {
+        private readonly DriverTestEnvironment _environment;
+
+        public UnifiedAssertIndexExistsOperationBuilder(DriverTestEnvironment environment)
+        {
+            _environment = environment;
+        }
+
         public UnifiedAssertIndexExistsOperation Build(BsonDocument arguments)
         {
             string collectionName = null;
@@ -74,7 +84,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
                 }
             }
 
-            return new UnifiedAssertIndexExistsOperation(databaseName, collectionName, indexName);
+            return new UnifiedAssertIndexExistsOperation(_environment, databaseName, collectionName, indexName);
         }
     }
 }

@@ -30,7 +30,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
 // Regression test for CSHARP-5779.
 public class SelectDictionaryAsArrayOfArraysKeysValuesProjectionTests : LinqIntegrationTest<SelectDictionaryAsArrayOfArraysKeysValuesProjectionTests.ClassFixture>
 {
-    private static readonly bool FilterLimitIsSupported = Feature.FilterLimit.IsSupported(CoreTestConfiguration.MaxWireVersion);
+    private bool FilterLimitIsSupported => Feature.FilterLimit.IsSupported(TestEnvironment.MaxWireVersion);
 
     static SelectDictionaryAsArrayOfArraysKeysValuesProjectionTests()
     {

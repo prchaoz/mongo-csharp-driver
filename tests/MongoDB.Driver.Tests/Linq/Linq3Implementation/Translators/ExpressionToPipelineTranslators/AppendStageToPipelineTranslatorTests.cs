@@ -25,6 +25,11 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4234.
     public class AppendStageToPipelineTranslatorTests : Linq3IntegrationTest
     {
+        public AppendStageToPipelineTranslatorTests(MongoServerFixture fixture)
+            : base(fixture)
+        {
+        }
+
         [Theory]
         [ParameterAttributeData]
         public void AppendStage_should_work([Values(false, true)] bool useResultSerializer)

@@ -948,25 +948,34 @@ namespace MongoDB.Driver.Tests
     }
 
     [Trait("Category", "Integration")]
-    public class OfTypeCollectionIntegrationTests : IDisposable
+    public class OfTypeCollectionIntegrationTests : IDisposable, IAsyncLifetime
     {
-        private readonly IMongoCollection<BsonDocument> _docsCollection;
-        private readonly EventCapturer _eventsCapturer;
-        private readonly IMongoCollection<A> _rootCollection;
-        private readonly IMongoClient _client;
+        private IMongoCollection<BsonDocument> _docsCollection;
+        private EventCapturer _eventsCapturer;
+        private IMongoCollection<A> _rootCollection;
+        private IMongoClient _client;
 
-        public OfTypeCollectionIntegrationTests()
+        private readonly MongoServerFixture _fixture;
+        private DriverTestEnvironment _environment;
+
+        public OfTypeCollectionIntegrationTests(MongoServerFixture fixture)
         {
-            var clientSettings = DriverTestConfiguration.Client.Settings.Clone();
+            _fixture = fixture;
+        }
+
+        public async Task InitializeAsync()
+        {
+            _environment = await _fixture.GetEnvironmentAsync();
+            var clientSettings = _environment.Client.Settings.Clone();
             _eventsCapturer = new EventCapturer().Capture<CommandStartedEvent>();
             clientSettings.ClusterConfigurator = (b) => b.Subscribe(_eventsCapturer);
-            _client = DriverTestConfiguration.CreateMongoClient(clientSettings);
+            _client = _environment.CreateMongoClient(clientSettings);
 
-            var db = _client.GetDatabase(DriverTestConfiguration.DatabaseNamespace.DatabaseName);
-            db.DropCollection(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            var db = _client.GetDatabase(_fixture.DatabaseNamespace.DatabaseName);
+            db.DropCollection(_fixture.CollectionNamespace.CollectionName);
 
-            _docsCollection = db.GetCollection<BsonDocument>(DriverTestConfiguration.CollectionNamespace.CollectionName);
-            _rootCollection = db.GetCollection<A>(DriverTestConfiguration.CollectionNamespace.CollectionName);
+            _docsCollection = db.GetCollection<BsonDocument>(_fixture.CollectionNamespace.CollectionName);
+            _rootCollection = db.GetCollection<A>(_fixture.CollectionNamespace.CollectionName);
 
             var docs = new List<A>();
             docs.Add(new A { PropA = 1 });
@@ -981,6 +990,8 @@ namespace MongoDB.Driver.Tests
 
             _rootCollection.InsertMany(docs);
         }
+
+        public Task DisposeAsync() => Task.CompletedTask;
 
         [Theory]
         [ParameterAttributeData]
