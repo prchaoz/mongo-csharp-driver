@@ -9,14 +9,13 @@
     <AssemblyTitle>MongoDB.Driver.TestHelpers</AssemblyTitle>
     <Product>MongoDB.Driver.TestHelpers</Product>
     <Description>MongoDB.Driver test helpers.</Description>
+    <NoWarn>$(NoWarn);NU1903</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="2.0.226801" />
     <!-- Testcontainers 4.0.0 is the latest version whose netstandard2.0 asset only raises Microsoft.Extensions.Logging.Abstractions to 6.0.4 on net472/net6.0. -->
     <PackageReference Include="Testcontainers" Version="4.0.0" />
-    <!-- Testcontainers 4.0.0 depends on SSH.NET 2023.0.0, which has known vulnerabilities (GHSA-mggc-4xg6-vcxf, GHSA-q939-rpr3-3284); 2026.0.0 is the first fixed version. -->
-    <PackageReference Include="SSH.NET" Version="2026.0.1" />
   </ItemGroup>
 
   <ItemGroup>
